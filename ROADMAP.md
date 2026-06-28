@@ -35,7 +35,7 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 ## The bridge / control loop
 - 🔜 Route loop commands to the **whole suite** (e.g. text "add milk to reminders")
 - 🔜 First-class **draft → confirm → send** flow for third-party / group replies
-- � **Autonomous mode (model-selectable)** — today the loop is *agent-attached*: it
+- 🟡 **Autonomous mode (model-selectable)** — today the loop is *agent-attached*: it
   feeds `@roni` commands to whatever session runs it (e.g. Claude in VS Code). Add a
   mode where `roni listen` calls an LLM API itself per command and replies
   automatically, so you can drive it entirely from your phone. Architecture (one
@@ -45,10 +45,13 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
     a sub-agent per command (concurrent, ACL-aware, safe reply routing). Sub-agent
     is a pluggable `AgentRunner`: `SubprocessAgent` (your LLM CLI via `--agent-cmd`)
     or the built-in `EchoAgent`. Stops on `turn off imessage listening` / `stop`.
-  - `--model` flag + in-message directive, e.g. `@roni /model gpt-5 summarize my day`
-  - provider config in `~/.macaroni/` (OpenAI/Anthropic keys), default model
-  - the model gets the macaroni tools (reuse the MCP tool layer) to read/send
-  - per-session context window keyed by chat; `@roni /new` starts a fresh session
+  - ✅ **Copilot sub-agent + model selection** — `--agent copilot` runs each command
+    as a headless **GitHub Copilot CLI** session; `--model` sets the default and
+    `@roni /model <name> …` picks per-message. Verified end-to-end over iMessage.
+  - ✅ **`--with-tools`** — attaches macaroni's MCP server so the Copilot agent can
+    read/send messages itself (experimental).
+  - 🔜 per-session context window keyed by chat; `@roni /new` starts a fresh session
+  - 🔜 daemon + copilot: PATH/auth in launchd (pass `MACARONI_COPILOT`); verify FDA
   - safety: same confirm-before-third-party-send rule applies to the autonomous agent
   - 🔜 ship a ready-made LLM sub-agent (so no external `--agent-cmd` is needed)
 - ✅ **Single owner** — single-instance lock (`roni stop`) + **launchd daemon**

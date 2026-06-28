@@ -14,6 +14,7 @@ runnable out of the box.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Protocol
@@ -23,6 +24,21 @@ from . import messages as M
 from . import watch as W
 
 STOP_WORDS = {"stop", "stop listening", "stop it"}
+
+_MODEL_RE = re.compile(r"^/model[=\s]+(\S+)\s*", re.IGNORECASE)
+
+
+def parse_directives(text: str) -> tuple[str, str | None]:
+    """Pull a leading ``/model <name>`` directive off the command.
+
+    Returns (command_without_directive, model_or_None). Lets a user pick the
+    model per message, e.g. ``@roni /model gpt-5 summarize my day``.
+    """
+    text = text.strip()
+    m = _MODEL_RE.match(text)
+    if not m:
+        return text, None
+    return text[m.end():].strip(), m.group(1)
 
 
 class AgentRunner(Protocol):
@@ -61,6 +77,61 @@ class SubprocessAgent:
         return proc.stdout.strip()
 
 
+_COPILOT_TRAILER = re.compile(r"^(Changes|AI Credits|Tokens|Total duration)\b")
+
+
+def _clean_copilot_output(out: str) -> str:
+    """Strip the Copilot CLI's stats trailer (Changes / AI Credits / Tokens ...)."""
+    lines = out.splitlines()
+    while lines and (not lines[-1].strip() or _COPILOT_TRAILER.match(lines[-1].strip())):
+        lines.pop()
+    return "\n".join(lines).strip()
+
+
+class CopilotAgent:
+    """Run each command as a fresh, headless **GitHub Copilot CLI** agent session,
+    with a selectable model. Optionally attach macaroni's MCP server so the agent
+    can read/send messages itself.
+
+    Model can be set per-message via ``/model <name>`` (see ``parse_directives``)
+    or falls back to ``default_model`` (use "auto" to let Copilot choose).
+    """
+
+    def __init__(
+        self,
+        default_model: str = "auto",
+        *,
+        mcp_config: str | None = None,
+        copilot: str = "copilot",
+        cwd: str | None = None,
+        timeout: float = 240.0,
+    ):
+        self.default_model = default_model
+        self.mcp_config = mcp_config
+        self.copilot = copilot
+        self.cwd = cwd
+        self.timeout = timeout
+
+    def build_args(self, command: str, model: str) -> list[str]:
+        args = [
+            self.copilot, "-p", command, "--model", model,
+            "--allow-all-tools", "--no-color", "--log-level", "error",
+        ]
+        if self.mcp_config:
+            args += ["--additional-mcp-config", f"@{self.mcp_config}"]
+        return args
+
+    def run(self, command: str, context: dict) -> str:
+        model = context.get("model") or self.default_model
+        proc = subprocess.run(
+            self.build_args(command, model), capture_output=True, text=True,
+            timeout=self.timeout, cwd=self.cwd,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr.strip() or "copilot failed")
+        return _clean_copilot_output(proc.stdout) or "(no output)"
+
+
 def _reply_target(context: dict, owner: str, perms: acl.Permissions) -> str | None:
     """Who the reply goes to.
 
@@ -82,8 +153,11 @@ def _handle(ev: dict, *, agent: AgentRunner, perms: acl.Permissions, owner: str,
     target = _reply_target(ev, owner, perms)
     if not target:
         return
+    command, model = parse_directives(ev.get("text", ""))
+    context = dict(ev)
+    context["model"] = model
     try:
-        reply = agent.run(ev["text"], ev)
+        reply = agent.run(command, context)
     except Exception as exc:  # keep the dispatcher alive on a failing task
         reply = f"(agent error: {exc})"
     if reply:

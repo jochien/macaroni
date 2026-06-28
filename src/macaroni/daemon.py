@@ -31,17 +31,30 @@ def build_plist(
     self_handle: str,
     *,
     mention: str = "@roni",
+    agent: str | None = None,
+    model: str = "auto",
+    with_tools: bool = False,
     agent_cmd: str | None = None,
+    copilot: str | None = None,
     roni: str | None = None,
 ) -> dict:
     """Return the LaunchAgent definition as a dict (testable, serializable)."""
     roni = roni or roni_path()
     args = [roni, "serve", "--self", self_handle, "--mention", mention]
+    if agent:
+        args += ["--agent", agent]
+    if agent == "copilot":
+        args += ["--model", model]
+        if with_tools:
+            args += ["--with-tools"]
     if agent_cmd:
         args += ["--agent-cmd", agent_cmd]
     env = {"MACARONI_HOME": HOME}
     if agent_cmd:
         env["MACARONI_AGENT_CMD"] = agent_cmd
+    if copilot:
+        # launchd has a minimal PATH; hand the agent the absolute copilot path.
+        env["MACARONI_COPILOT"] = copilot
     return {
         "Label": LABEL,
         "ProgramArguments": args,
@@ -57,12 +70,16 @@ def _launchctl(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["launchctl", *args], capture_output=True, text=True)
 
 
-def install(self_handle: str, *, mention: str = "@roni", agent_cmd: str | None = None) -> str:
+def install(self_handle: str, *, mention: str = "@roni", agent: str | None = None,
+            model: str = "auto", with_tools: bool = False, agent_cmd: str | None = None,
+            copilot: str | None = None) -> str:
     os.makedirs(LAUNCH_AGENTS, exist_ok=True)
     os.makedirs(HOME, exist_ok=True)
     path = plist_path()
+    plist = build_plist(self_handle, mention=mention, agent=agent, model=model,
+                        with_tools=with_tools, agent_cmd=agent_cmd, copilot=copilot)
     with open(path, "wb") as fh:
-        plistlib.dump(build_plist(self_handle, mention=mention, agent_cmd=agent_cmd), fh)
+        plistlib.dump(plist, fh)
     # Reload if already loaded, then load enabled.
     _launchctl("unload", path)
     result = _launchctl("load", "-w", path)

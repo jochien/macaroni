@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import signal
 import sys
 
@@ -135,15 +136,39 @@ def cmd_setup(args) -> int:
     return setup_doctor.run(write=args.write, probe=args.probe)
 
 
+def _copilot_mcp_config() -> str:
+    """Write (and return the path to) a Copilot MCP config that exposes macaroni's
+    messages tools, so a Copilot sub-agent can read/send messages itself."""
+    home = os.path.expanduser(os.environ.get("MACARONI_HOME", "~/.macaroni"))
+    os.makedirs(home, exist_ok=True)
+    path = os.path.join(home, "copilot-mcp.json")
+    cfg = {"mcpServers": {"macaroni": {"command": setup_doctor.server_command()}}}
+    with open(path, "w") as fh:
+        json.dump(cfg, fh, indent=2)
+    return path
+
+
+def _build_agent(args):
+    """Pick the sub-agent from --agent / --agent-cmd. Returns (agent, description)."""
+    agent_cmd = getattr(args, "agent_cmd", None) or os.environ.get("MACARONI_AGENT_CMD")
+    choice = getattr(args, "agent", None) or ("subprocess" if agent_cmd else "echo")
+    if choice == "copilot":
+        mcp = _copilot_mcp_config() if getattr(args, "with_tools", False) else None
+        copilot = os.environ.get("MACARONI_COPILOT") or shutil.which("copilot") or "copilot"
+        agent = dispatcher.CopilotAgent(default_model=args.model, mcp_config=mcp, copilot=copilot)
+        return agent, f"copilot (model={args.model}{', +tools' if mcp else ''})"
+    if choice == "subprocess" and agent_cmd:
+        return dispatcher.SubprocessAgent(agent_cmd), f"subprocess: {agent_cmd}"
+    return dispatcher.EchoAgent(), "echo (no agent configured)"
+
+
 def cmd_serve(args) -> int:
     perms = (
         acl.Permissions(owner=args.self_handle)
         if args.no_acl
         else acl.Permissions.load_or_default(args.self_handle)
     )
-    agent_cmd = args.agent_cmd or os.environ.get("MACARONI_AGENT_CMD")
-    agent = dispatcher.SubprocessAgent(agent_cmd) if agent_cmd else dispatcher.EchoAgent()
-    kind = f"subprocess: {agent_cmd}" if agent_cmd else "echo (no agent configured)"
+    agent, kind = _build_agent(args)
     print(f"\U0001F35D roni serve — listening; sub-agent = {kind}", file=sys.stderr)
     print("   say 'turn off imessage listening' or '@roni stop' to stop.", file=sys.stderr)
 
@@ -195,9 +220,19 @@ def cmd_stop(args) -> int:
 
 
 def cmd_daemon(args) -> int:
+    def _opts() -> dict:
+        agent = getattr(args, "agent", None)
+        return dict(
+            mention=getattr(args, "mention", "@roni"),
+            agent=agent,
+            model=getattr(args, "model", "auto"),
+            with_tools=getattr(args, "with_tools", False),
+            agent_cmd=getattr(args, "agent_cmd", None),
+            copilot=shutil.which("copilot") if agent == "copilot" else None,
+        )
+
     if args.daemon_action == "install":
-        path = daemon_mod.install(args.self_handle, mention=args.mention,
-                                  agent_cmd=args.agent_cmd)
+        path = daemon_mod.install(args.self_handle, **_opts())
         print(f"installed and loaded LaunchAgent:\n  {path}")
         print("It runs `roni serve` at login and restarts if it exits.")
         print("Grant the python interpreter Full Disk Access if reads fail.")
@@ -207,8 +242,7 @@ def cmd_daemon(args) -> int:
         print(daemon_mod.status())
     elif args.daemon_action == "restart":
         daemon_mod.uninstall()
-        path = daemon_mod.install(args.self_handle, mention=args.mention,
-                                  agent_cmd=args.agent_cmd)
+        path = daemon_mod.install(args.self_handle, **_opts())
         print(f"restarted: {path}")
     return 0
 
@@ -361,8 +395,14 @@ def _add_serve(sub) -> None:
                    help="Your own Apple ID email or phone (scopes the self-thread)")
     s.add_argument("--mention", default="@roni",
                    help="Mention token that marks a command (default @roni)")
+    s.add_argument("--agent", choices=["echo", "copilot", "subprocess"], default=None,
+                   help="Sub-agent: copilot (GitHub Copilot CLI), subprocess (--agent-cmd), or echo")
+    s.add_argument("--model", default="auto",
+                   help="Default model for the copilot agent (override per-message with /model)")
+    s.add_argument("--with-tools", dest="with_tools", action="store_true",
+                   help="Attach macaroni's MCP tools to the copilot agent")
     s.add_argument("--agent-cmd", dest="agent_cmd", default=None,
-                   help="Shell command for the sub-agent (task on stdin -> reply on stdout). "
+                   help="Shell command for a subprocess sub-agent (task on stdin -> reply on stdout). "
                         "Defaults to MACARONI_AGENT_CMD, else a built-in echo agent.")
     s.add_argument("--max-workers", dest="max_workers", type=int, default=4)
     s.add_argument("--bot-tag", dest="bot_tag", default=W.DEFAULT_BOT_TAG)
@@ -388,6 +428,11 @@ def _add_daemon(sub) -> None:
         s.add_argument("--self", dest="self_handle", required=True,
                        help="Your own Apple ID email or phone")
         s.add_argument("--mention", default="@roni")
+        s.add_argument("--agent", choices=["echo", "copilot", "subprocess"], default=None,
+                       help="Sub-agent: copilot, subprocess (--agent-cmd), or echo")
+        s.add_argument("--model", default="auto", help="Default model for the copilot agent")
+        s.add_argument("--with-tools", dest="with_tools", action="store_true",
+                       help="Attach macaroni's MCP tools to the copilot agent")
         s.add_argument("--agent-cmd", dest="agent_cmd", default=None,
                        help="Sub-agent command (else MACARONI_AGENT_CMD / echo)")
         s.set_defaults(func=cmd_daemon)

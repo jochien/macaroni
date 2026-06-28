@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Copilot sub-agent** for `roni serve`/`roni daemon` (`--agent copilot`): each
+  `@roni` command runs as a headless **GitHub Copilot CLI** session. Model is
+  selectable via `--model` and per-message `@roni /model <name> …`. `--with-tools`
+  attaches macaroni's MCP server so the agent can read/send messages.
+  Verified end-to-end over iMessage (GPT-5.4-mini round-trip).
+
 ## [0.2.0] - 2026-06-28
 
 The "suite + autonomy" release.

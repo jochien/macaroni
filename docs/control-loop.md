@@ -82,3 +82,21 @@ The sub-agent receives the task on **stdin** and context as `MACARONI_SENDER`,
 and prints the reply to **stdout**. Commands run **concurrently** (`--max-workers`),
 are **ACL-gated**, and replies route safely (owner → your self-thread; a
 whitelisted person → only them). See [architecture.md](architecture.md).
+
+### Copilot sub-agent (model-selectable)
+
+Use the **GitHub Copilot CLI** as the sub-agent — each `@roni` runs as a fresh
+headless Copilot session, with a model you choose:
+
+```bash
+roni serve --self "you@icloud.com" --mention "@roni" --agent copilot --model auto
+roni serve … --agent copilot --model gpt-5 --with-tools   # attach macaroni MCP tools
+```
+
+- Pick the model **per message** with a directive: `@roni /model gpt-5 what's my day look like?`
+  (falls back to `--model`, default `auto`).
+- `--with-tools` attaches macaroni's MCP server so the agent can read/send messages itself.
+- Requires the `copilot` CLI installed and signed in. For the launchd daemon, the
+  absolute path is passed via `MACARONI_COPILOT` (launchd has a minimal PATH).
+
+Verified end-to-end: an `@roni` produced a real model answer back over iMessage.
