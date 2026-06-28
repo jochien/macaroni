@@ -17,6 +17,18 @@ def test_clean_copilot_output_strips_trailer():
     assert D._clean_copilot_output(raw) == "pong"
 
 
+def test_clean_copilot_output_strips_tool_blocks():
+    raw = (
+        "Here are your items.\n\n"
+        "● Get reminders (shell)\n"
+        "  │ osascript ...\n"
+        "  └ 13 lines…\n\n"
+        "1. First\n2. Second\n\n"
+        "Tokens up 1k\n"
+    )
+    assert D._clean_copilot_output(raw) == "Here are your items.\n\n1. First\n2. Second"
+
+
 def test_copilot_agent_build_args():
     a = D.CopilotAgent(default_model="auto", mcp_config="/cfg.json", copilot="/bin/copilot")
     args = a.build_args("hello", "gpt-5")
