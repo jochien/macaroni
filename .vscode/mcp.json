@@ -1,0 +1,13 @@
+{
+  // Macaroni MCP server for anyone who opens THIS repo in VS Code.
+  // Requires a local venv at the repo root:
+  //   python3 -m venv .venv && .venv/bin/python -m pip install -e ".[mcp]"
+  // VS Code substitutes ${workspaceFolder} with this repo's absolute path.
+  // Also grant VS Code Full Disk Access (to read chat.db) and restart it.
+  "servers": {
+    "macaroni": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.venv/bin/roni-mcp"
+    }
+  }
+}

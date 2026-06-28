@@ -6,6 +6,12 @@ subprocess — there is no server to host and nothing is exposed to the network.
 Three steps: **install**, **grant macOS permissions**, **register the server** with
 your client (Claude, OpenAI/ChatGPT, or VS Code + Copilot).
 
+> Ready-to-copy config templates live in [`examples/`](../examples): a
+> [Claude Desktop config](../examples/claude_desktop_config.json), an
+> [OpenAI Agents SDK script](../examples/openai_agents_stdio.py), and a
+> [VS Code `.vscode/mcp.json`](../.vscode/mcp.json) (uses `${workspaceFolder}`, so it
+> works as soon as you create the venv in this repo).
+
 ---
 
 ## 1. Install

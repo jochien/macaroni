@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "macaroni": {
+      "command": "/ABSOLUTE/PATH/TO/macaroni/.venv/bin/roni-mcp"
+    }
+  }
+}
