@@ -11,6 +11,7 @@ cleanly:
   roni messages context <chat> [N]          Recent messages in a chat/group.
   roni listen [opts]                         The iMessage bridge / control loop.
   roni serve [opts]                          Keep listening; sub-agent per command.
+  roni stop                                  Stop the running listener/dispatcher.
   roni setup [--write] [--probe]             Check install & print client config.
   roni perms <list|allow|remove|show>        Whitelist + tiered permissions.
 
@@ -22,6 +23,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import signal
 import sys
 
 from . import messages as M
@@ -29,6 +32,7 @@ from . import watch as W
 from . import setup_doctor
 from . import acl
 from . import dispatcher
+from . import lock
 
 
 def _print_messages(msgs) -> None:
@@ -95,20 +99,33 @@ def cmd_listen(args) -> int:
         if args.no_acl
         else acl.Permissions.load_or_default(args.self_handle)
     )
-    events = W.iter_events(
-        args.self_handle,
-        mention=args.mention,
-        activate=args.activate,
-        deactivate=args.deactivate,
-        bot_tag=args.bot_tag,
-        interval=args.interval,
-        once=args.once,
-        reset=args.reset,
-        permissions=perms,
-    )
-    for ev in events:
-        print(json.dumps(ev) if args.json else _format_event(ev))
-        sys.stdout.flush()
+
+    def _loop():
+        events = W.iter_events(
+            args.self_handle,
+            mention=args.mention,
+            activate=args.activate,
+            deactivate=args.deactivate,
+            bot_tag=args.bot_tag,
+            interval=args.interval,
+            once=args.once,
+            reset=args.reset,
+            permissions=perms,
+        )
+        for ev in events:
+            print(json.dumps(ev) if args.json else _format_event(ev))
+            sys.stdout.flush()
+
+    if args.no_lock:
+        _loop()
+        return 0
+    try:
+        with lock.single_instance("listen"):
+            _loop()
+    except lock.AlreadyRunning as exc:
+        print(f"{exc}. Stop it with 'roni stop', or pass --no-lock to override.",
+              file=sys.stderr)
+        return 1
     return 0
 
 
@@ -137,7 +154,7 @@ def cmd_serve(args) -> int:
             print(f"— {ev['event']}", file=sys.stderr)
         sys.stderr.flush()
 
-    try:
+    def _run():
         dispatcher.serve(
             args.self_handle,
             mention=args.mention,
@@ -149,8 +166,29 @@ def cmd_serve(args) -> int:
             reset=args.reset,
             on_event=_log,
         )
+
+    try:
+        if args.no_lock:
+            _run()
+        else:
+            with lock.single_instance("listen"):
+                _run()
+    except lock.AlreadyRunning as exc:
+        print(f"{exc}. Stop it with 'roni stop', or pass --no-lock to override.",
+              file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         print("\nstopped.", file=sys.stderr)
+    return 0
+
+
+def cmd_stop(args) -> int:
+    pid = lock.is_running("listen")
+    if not pid:
+        print("no running macaroni listener")
+        return 0
+    os.kill(pid, signal.SIGTERM)
+    print(f"stopped macaroni listener (pid {pid})")
     return 0
 
 
@@ -291,6 +329,8 @@ def _add_listen(sub) -> None:
     s.add_argument("--json", action="store_true", help="Emit JSON events")
     s.add_argument("--no-acl", action="store_true",
                    help="Ignore the permissions file; owner-only (just you)")
+    s.add_argument("--no-lock", action="store_true",
+                   help="Skip the single-instance lock (not recommended)")
     s.set_defaults(func=cmd_listen)
 
 
@@ -309,7 +349,14 @@ def _add_serve(sub) -> None:
     s.add_argument("--reset", action="store_true", help="Start fresh from now")
     s.add_argument("--no-acl", action="store_true",
                    help="Ignore the permissions file; owner-only (just you)")
+    s.add_argument("--no-lock", action="store_true",
+                   help="Skip the single-instance lock (not recommended)")
     s.set_defaults(func=cmd_serve)
+
+
+def _add_stop(sub) -> None:
+    s = sub.add_parser("stop", help="Stop the running listener/dispatcher")
+    s.set_defaults(func=cmd_stop)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -318,6 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_messages(sub)
     _add_listen(sub)
     _add_serve(sub)
+    _add_stop(sub)
     _add_perms(sub)
 
     s = sub.add_parser("setup", help="Check the install and print client config")
