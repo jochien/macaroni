@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Macaroni are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-06-28
+
+The "suite + autonomy" release.
+
+### Added
+- **Suite-namespaced CLI** (`roni messages …`) and the **`roni`** command.
+- **`roni perms`** — whitelist with tiered permissions (owner/trusted/limited/blocked)
+  and capability sets. Read gate + per-command capability gate. ([docs/permissions.md](docs/permissions.md))
+- **`roni serve`** — the dispatcher: keeps listening and runs a pluggable sub-agent
+  per command (concurrent, ACL-aware, safe reply routing). ([docs/architecture.md](docs/architecture.md))
+- **`roni daemon install|uninstall|status|restart`** — run the listener as a
+  launchd background service (single OS-owned listener).
+- **Single-instance lock** (`~/.macaroni/listen.lock`) + **`roni stop`** — prevents
+  two listeners racing on shared state.
+- **`roni setup`** — install doctor: checks permissions/path, self-test, prints or
+  writes client config (Claude/OpenAI/VS Code).
+- **MCP server** (`roni-mcp`) exposing `messages_*` tools; example configs in `examples/`.
+- Docs: architecture (with Mermaid diagrams), control-loop, permissions, install.
+
+### Changed
+- Renamed the project from **macommander** to **🍝 Macaroni** (CLI `roni`).
+- Listener now reads self-messages sent **from your phone** (`is_from_me=0` with
+  your handle), with sent/received de-duplication.
+- `@mention` mode works across **all chats** (incl. groups); only your mention
+  lines are read.
+
+### Fixed
+- Privacy: scoped reads to the self-thread (no longer ingesting group chats).
+- Group-chat `chat_id` carried on command events; reply-to-self routing.
+
+## [0.1.0] - 2026-06-27
+
+### Added
+- Initial macOS Messages access: read (recent/thread/search/context) and send
+  (1:1 + group), via a core library, a CLI, an MCP server, and the iMessage
+  control loop.
+
+[Unreleased]: https://github.com/jochien/macaroni/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/jochien/macaroni/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/jochien/macaroni/releases/tag/v0.1.0

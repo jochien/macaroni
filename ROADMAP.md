@@ -51,7 +51,10 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
   - per-session context window keyed by chat; `@roni /new` starts a fresh session
   - safety: same confirm-before-third-party-send rule applies to the autonomous agent
   - 🔜 ship a ready-made LLM sub-agent (so no external `--agent-cmd` is needed)
-- 🧪 Long-running daemon mode (launchd agent) vs. agent-driven `--once` loop
+- ✅ **Single owner** — single-instance lock (`roni stop`) + **launchd daemon**
+  (`roni daemon install|uninstall|status|restart`) so exactly one OS-owned listener
+  runs. ([docs/architecture.md](docs/architecture.md))
+- 🧪 Long-running daemon hardening (log rotation, health checks)
 - ✅ **Whitelist + tiered permissions** — `roni perms` (owner/trusted/limited/blocked);
   read gate (only whitelisted senders) + capability gate (role on each command).
   See [docs/permissions.md](docs/permissions.md).

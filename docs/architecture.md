@@ -141,11 +141,35 @@ sub-agent uses:
 
 ## Migration path
 1. **Today** — agent-attached `listen --once` (works now).
-2. **Phase 1** — `roni listen` gains an autonomous mode: for each command, spawn a
-   sub-agent process that calls a configured LLM with the macaroni tools, then
-   replies. `--model` flag + `@roni /model …` directive.
+2. **Phase 1** ✅ — `roni serve`: for each command, a sub-agent process handles it and
+   replies. Pluggable `AgentRunner` (`--agent-cmd` for your LLM, else echo).
 3. **Phase 2** — sessions (`@roni /new`, per-chat context), concurrency, audit log.
-4. **Phase 3** — ship as a **launchd** daemon so it runs without an open session;
-   `roni setup` installs/enables it.
+4. **Phase 3** ✅ — ship as a **launchd** daemon so it runs without an open session.
+
+### Single owner via launchd + lock
+
+Two problems are solved together: a **single-instance lock** guarantees one listener
+process, and a **launchd LaunchAgent** makes that one process owned by the OS — so no
+agent session needs to start its own.
+
+```mermaid
+graph TD
+  L[launchd LaunchAgent<br/>com.macaroni.listener] -->|RunAtLoad · KeepAlive| S[roni serve]
+  S -->|acquires| K[(listen.lock<br/>single instance)]
+  S --> D[Dispatcher + sub-agents]
+  A1[VS Code session] -. blocked by lock .-> K
+  A2[Other session] -. blocked by lock .-> K
+```
+
+Manage it:
+
+```bash
+roni daemon install --self you@icloud.com --mention "@roni"   # load LaunchAgent
+roni daemon status                                            # check it
+roni daemon uninstall                                         # remove it
+```
+
+> Note: a launchd-spawned process needs **Full Disk Access** granted to the Python
+> interpreter that runs `roni` (not just your terminal) to read `chat.db`.
 
 See [ROADMAP.md](../ROADMAP.md) for status.

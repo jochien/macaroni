@@ -12,6 +12,7 @@ cleanly:
   roni listen [opts]                         The iMessage bridge / control loop.
   roni serve [opts]                          Keep listening; sub-agent per command.
   roni stop                                  Stop the running listener/dispatcher.
+  roni daemon <install|uninstall|status>     Run as a launchd background service.
   roni setup [--write] [--probe]             Check install & print client config.
   roni perms <list|allow|remove|show>        Whitelist + tiered permissions.
 
@@ -33,6 +34,7 @@ from . import setup_doctor
 from . import acl
 from . import dispatcher
 from . import lock
+from . import daemon as daemon_mod
 
 
 def _print_messages(msgs) -> None:
@@ -189,6 +191,25 @@ def cmd_stop(args) -> int:
         return 0
     os.kill(pid, signal.SIGTERM)
     print(f"stopped macaroni listener (pid {pid})")
+    return 0
+
+
+def cmd_daemon(args) -> int:
+    if args.daemon_action == "install":
+        path = daemon_mod.install(args.self_handle, mention=args.mention,
+                                  agent_cmd=args.agent_cmd)
+        print(f"installed and loaded LaunchAgent:\n  {path}")
+        print("It runs `roni serve` at login and restarts if it exits.")
+        print("Grant the python interpreter Full Disk Access if reads fail.")
+    elif args.daemon_action == "uninstall":
+        print("uninstalled" if daemon_mod.uninstall() else "was not installed")
+    elif args.daemon_action == "status":
+        print(daemon_mod.status())
+    elif args.daemon_action == "restart":
+        daemon_mod.uninstall()
+        path = daemon_mod.install(args.self_handle, mention=args.mention,
+                                  agent_cmd=args.agent_cmd)
+        print(f"restarted: {path}")
     return 0
 
 
@@ -359,6 +380,22 @@ def _add_stop(sub) -> None:
     s.set_defaults(func=cmd_stop)
 
 
+def _add_daemon(sub) -> None:
+    dp = sub.add_parser("daemon", help="Run the listener as a launchd background service")
+    dsub = dp.add_subparsers(dest="daemon_action", required=True)
+    for action in ("install", "restart"):
+        s = dsub.add_parser(action, help=f"{action} the launchd daemon")
+        s.add_argument("--self", dest="self_handle", required=True,
+                       help="Your own Apple ID email or phone")
+        s.add_argument("--mention", default="@roni")
+        s.add_argument("--agent-cmd", dest="agent_cmd", default=None,
+                       help="Sub-agent command (else MACARONI_AGENT_CMD / echo)")
+        s.set_defaults(func=cmd_daemon)
+    for action in ("uninstall", "status"):
+        s = dsub.add_parser(action, help=f"{action} the launchd daemon")
+        s.set_defaults(func=cmd_daemon)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="roni", description="Macaroni — your Mac, at your command.")
     sub = p.add_subparsers(dest="app", required=True)
@@ -366,6 +403,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_listen(sub)
     _add_serve(sub)
     _add_stop(sub)
+    _add_daemon(sub)
     _add_perms(sub)
 
     s = sub.add_parser("setup", help="Check the install and print client config")

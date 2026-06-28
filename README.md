@@ -173,6 +173,18 @@ The platform is the **bowl**; each app is a **noodle**. Next up: **Reminders**, 
 [ROADMAP.md](ROADMAP.md), and the **dispatcher + sub-agents** design for autonomous
 mode is in [docs/architecture.md](docs/architecture.md).
 
+## Run it always-on (launchd)
+
+```bash
+roni daemon install --self you@icloud.com --mention "@roni"   # one OS-owned listener
+roni daemon status
+roni daemon uninstall
+```
+
+## Project
+- [CHANGELOG.md](CHANGELOG.md) — versioned release notes (SemVer).
+- [CONTRIBUTING.md](CONTRIBUTING.md) — branch → PR → release workflow.
+
 ```
 roni reminders add "milk"     # 🔜 next noodle
 roni notes new "idea"          # 🔜
