@@ -47,7 +47,10 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
   - per-session context window keyed by chat; `@roni /new` starts a fresh session
   - safety: same confirm-before-third-party-send rule applies to the autonomous agent
 - 🧪 Long-running daemon mode (launchd agent) vs. agent-driven `--once` loop
-- 💭 Per-sender allowlist; quiet hours; rate limiting
+- ✅ **Whitelist + tiered permissions** — `roni perms` (owner/trusted/limited/blocked);
+  read gate (only whitelisted senders) + capability gate (role on each command).
+  See [docs/permissions.md](docs/permissions.md).
+- 💭 Quiet hours; rate limiting; per-capability audit
 - 💭 Attachments (images) in/out
 - 💭 Richer events: thread context window, quoted-reply detection
 

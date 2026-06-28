@@ -11,6 +11,7 @@ cleanly:
   roni messages context <chat> [N]          Recent messages in a chat/group.
   roni listen [opts]                         The iMessage bridge / control loop.
   roni setup [--write] [--probe]             Check install & print client config.
+  roni perms <list|allow|remove|show>        Whitelist + tiered permissions.
 
   (future: roni reminders ..., roni notes ..., roni calendar ...)
 
@@ -25,6 +26,7 @@ import sys
 from . import messages as M
 from . import watch as W
 from . import setup_doctor
+from . import acl
 
 
 def _print_messages(msgs) -> None:
@@ -36,7 +38,13 @@ def _print_messages(msgs) -> None:
 def _format_event(ev: dict) -> str:
     if ev["event"] == "command":
         src = ev.get("source")
-        tag = f" (from {src})" if src and src != "self" else ""
+        role = ev.get("role")
+        bits = []
+        if src and src != "self":
+            bits.append(f"from {src}")
+        if role and role != "owner":
+            bits.append(f"role={role}")
+        tag = f" ({', '.join(bits)})" if bits else ""
         return f"[{ev['ts']}] command{tag}: {ev['text']}"
     return f"[{ev.get('ts', '')}] {ev['event']}"
 
@@ -80,6 +88,11 @@ def cmd_msg_send_chat(args) -> int:
 
 # --- the bridge / control loop ---------------------------------------------- #
 def cmd_listen(args) -> int:
+    perms = (
+        acl.Permissions(owner=args.self_handle)
+        if args.no_acl
+        else acl.Permissions.load_or_default(args.self_handle)
+    )
     events = W.iter_events(
         args.self_handle,
         mention=args.mention,
@@ -89,6 +102,7 @@ def cmd_listen(args) -> int:
         interval=args.interval,
         once=args.once,
         reset=args.reset,
+        permissions=perms,
     )
     for ev in events:
         print(json.dumps(ev) if args.json else _format_event(ev))
@@ -98,6 +112,94 @@ def cmd_listen(args) -> int:
 
 def cmd_setup(args) -> int:
     return setup_doctor.run(write=args.write, probe=args.probe)
+
+
+# --- permissions ------------------------------------------------------------ #
+def _load_perms(owner: str | None) -> acl.Permissions:
+    return acl.Permissions.load_or_default(owner or "")
+
+
+def cmd_perms_list(args) -> int:
+    p = _load_perms(args.owner)
+    print(f"owner: {p.owner or '(unset — pass --owner or set in config)'}")
+    print(f"default role: {p.default_role}")
+    print("roles:")
+    for role, caps in p.roles.items():
+        print(f"  {role}: {', '.join(caps) if caps else '(none)'}")
+    print("people:")
+    if not p.people:
+        print("  (none whitelisted — only the owner can command)")
+    for handle, role in p.people.items():
+        print(f"  {handle}: {role}")
+    return 0
+
+
+def cmd_perms_allow(args) -> int:
+    p = _load_perms(args.owner)
+    if args.role not in p.roles:
+        print(f"unknown role {args.role!r}; choose from: {', '.join(p.roles)}", file=sys.stderr)
+        return 2
+    if not p.owner:
+        print("set an owner first: roni perms set-owner <handle>", file=sys.stderr)
+        return 2
+    p.people[args.handle] = args.role
+    p.save()
+    print(f"granted {args.handle} role '{args.role}'")
+    return 0
+
+
+def cmd_perms_remove(args) -> int:
+    p = _load_perms(args.owner)
+    if p.people.pop(args.handle, None) is None:
+        print(f"{args.handle} was not whitelisted")
+        return 0
+    p.save()
+    print(f"removed {args.handle}")
+    return 0
+
+
+def cmd_perms_set_owner(args) -> int:
+    p = _load_perms(args.handle)
+    p.owner = args.handle
+    p.save()
+    print(f"owner set to {args.handle}")
+    return 0
+
+
+def cmd_perms_show(args) -> int:
+    p = _load_perms(args.owner)
+    print(f"{args.handle}: role={p.role_for(args.handle)} "
+          f"capabilities={sorted(p.caps_for(args.handle)) or '(none)'}")
+    return 0
+
+
+def _add_perms(sub) -> None:
+    pp = sub.add_parser("perms", help="Manage who may command the agent (whitelist + tiers)")
+    psub = pp.add_subparsers(dest="perm_action", required=True)
+
+    s = psub.add_parser("list", help="Show roles and the whitelist")
+    s.add_argument("--owner", default=None)
+    s.set_defaults(func=cmd_perms_list)
+
+    s = psub.add_parser("set-owner", help="Set the owner handle (full access)")
+    s.add_argument("handle")
+    s.set_defaults(func=cmd_perms_set_owner)
+
+    s = psub.add_parser("allow", help="Whitelist a handle with a role")
+    s.add_argument("handle")
+    s.add_argument("role", help="e.g. trusted | limited")
+    s.add_argument("--owner", default=None)
+    s.set_defaults(func=cmd_perms_allow)
+
+    s = psub.add_parser("remove", help="Remove a handle from the whitelist")
+    s.add_argument("handle")
+    s.add_argument("--owner", default=None)
+    s.set_defaults(func=cmd_perms_remove)
+
+    s = psub.add_parser("show", help="Show the resolved role/capabilities for a handle")
+    s.add_argument("handle")
+    s.add_argument("--owner", default=None)
+    s.set_defaults(func=cmd_perms_show)
 
 
 def _add_messages(sub) -> None:
@@ -147,6 +249,8 @@ def _add_listen(sub) -> None:
     s.add_argument("--once", action="store_true", help="Exit after the first event")
     s.add_argument("--reset", action="store_true", help="Start fresh from now")
     s.add_argument("--json", action="store_true", help="Emit JSON events")
+    s.add_argument("--no-acl", action="store_true",
+                   help="Ignore the permissions file; owner-only (just you)")
     s.set_defaults(func=cmd_listen)
 
 
@@ -155,6 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="app", required=True)
     _add_messages(sub)
     _add_listen(sub)
+    _add_perms(sub)
 
     s = sub.add_parser("setup", help="Check the install and print client config")
     s.add_argument("--write", action="store_true",

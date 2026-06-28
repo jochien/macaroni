@@ -161,7 +161,8 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
 
 ## Privacy & safety model
 - Reads are **read-only**; the Messages database is never modified.
-- The control loop reads **only messages you send** (`is_from_me = 1`).
+- The control loop reads **only messages you send** (plus people you explicitly
+  whitelist) — see [docs/permissions.md](docs/permissions.md) for tiered access.
 - Group context is read **only on explicit request** (`messages_context`).
 - Posting to a group (`messages_send_chat`) messages other people — agents must
   **confirm the exact text with you first**.

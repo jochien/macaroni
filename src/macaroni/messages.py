@@ -36,6 +36,7 @@ class Message:
     chat_id: str | None = None
     chat_name: str = ""
     is_group: bool = False
+    sender: str | None = None  # the commanding party's handle (owner handle if is_from_me)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -210,52 +211,66 @@ def context(chat: str, n: int = 20) -> list[Message]:
     return out
 
 
-def fetch_sent_since(
-    con: sqlite3.Connection, after_rowid: int, self_handle: str, all_chats: bool
+def fetch_commands_since(
+    con: sqlite3.Connection,
+    after_rowid: int,
+    self_handle: str,
+    allowed_handles,
+    all_chats: bool,
 ) -> list[Message]:
-    """Messages from YOU newer than ``after_rowid``.
+    """Messages newer than ``after_rowid`` from a permitted commander.
 
-    "From you" means ``is_from_me = 1`` (sent on this Mac) OR the sender handle
-    equals ``self_handle`` — the latter catches the *received* self-copy that
-    appears when you text yourself **from another device (your phone)**, where
-    macOS records the message with ``is_from_me = 0``.
+    A message qualifies if it was sent by you (``is_from_me = 1``) OR its sender
+    handle is in ``allowed_handles`` (which must include ``self_handle`` so your
+    phone-sent self-copies, recorded with is_from_me=0, are caught). Everyone not
+    in ``allowed_handles`` is invisible to the listener — this is the privacy gate.
 
     - ``all_chats=False``: only the self 1:1 chat (chat_identifier == self_handle).
-    - ``all_chats=True``: every chat (used with --mention). Matching ``h.id =
-      self_handle`` keeps other people's messages out — in a group, only your own
-      lines have your handle (or sync as is_from_me=1).
+    - ``all_chats=True``: every chat (used with --mention).
     """
+    handles = list(dict.fromkeys([self_handle, *allowed_handles]))
+    placeholders = ",".join("?" for _ in handles)
     sql = f"""
         SELECT m.ROWID, {_ts_expr()} AS ts, m.text, m.attributedBody,
-               c.chat_identifier, COALESCE(c.display_name, ''), c.style, m.is_from_me
+               c.chat_identifier, COALESCE(c.display_name, ''), c.style,
+               m.is_from_me, h.id
         FROM message m
         JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
         JOIN chat c ON c.ROWID = cmj.chat_id
         LEFT JOIN handle h ON m.handle_id = h.ROWID
-        WHERE m.ROWID > ? AND (m.is_from_me = 1 OR h.id = ?)
+        WHERE m.ROWID > ? AND (m.is_from_me = 1 OR h.id IN ({placeholders}))
     """
-    if all_chats:
-        rows = con.execute(
-            sql + " ORDER BY m.ROWID ASC", (after_rowid, self_handle)
-        ).fetchall()
-    else:
-        rows = con.execute(
-            sql + " AND c.chat_identifier = ? ORDER BY m.ROWID ASC",
-            (after_rowid, self_handle, self_handle),
-        ).fetchall()
-    return [
-        Message(
-            rowid=r[0],
-            ts=r[1],
-            who="ME",
-            text=_text(r[2], r[3]),
-            is_from_me=bool(r[7]),
-            chat_id=r[4],
-            chat_name=r[5],
-            is_group=r[6] == STYLE_GROUP,
+    params: list = [after_rowid, *handles]
+    if not all_chats:
+        sql += " AND c.chat_identifier = ?"
+        params.append(self_handle)
+    sql += " ORDER BY m.ROWID ASC"
+    rows = con.execute(sql, params).fetchall()
+    out = []
+    for r in rows:
+        is_me = bool(r[7])
+        sender = self_handle if is_me else r[8]
+        out.append(
+            Message(
+                rowid=r[0],
+                ts=r[1],
+                who="ME" if is_me else (r[8] or "?"),
+                text=_text(r[2], r[3]),
+                is_from_me=is_me,
+                chat_id=r[4],
+                chat_name=r[5],
+                is_group=r[6] == STYLE_GROUP,
+                sender=sender,
+            )
         )
-        for r in rows
-    ]
+    return out
+
+
+def fetch_sent_since(
+    con: sqlite3.Connection, after_rowid: int, self_handle: str, all_chats: bool
+) -> list[Message]:
+    """Backward-compatible owner-only fetch (self messages only)."""
+    return fetch_commands_since(con, after_rowid, self_handle, [self_handle], all_chats)
 
 
 # --------------------------------------------------------------------------- #

@@ -12,6 +12,7 @@ import os
 import time
 from typing import Iterator
 
+from . import acl
 from . import messages as M
 
 DEFAULT_ACTIVATE = "turn on imessage listening"
@@ -51,18 +52,26 @@ def iter_events(
     interval: float = 3.0,
     once: bool = False,
     reset: bool = False,
+    permissions: "acl.Permissions | None" = None,
 ) -> Iterator[dict]:
     """Yield control events as messages arrive.
 
     Events:
       - ``{"event": "activated"}``
-      - ``{"event": "command", "text": ..., "source": ..., "chat_id": ..., "group": bool}``
+      - ``{"event": "command", "text": ..., "source": ..., "chat_id": ...,
+         "group": bool, "sender": ..., "role": ..., "capabilities": [...]}``
       - ``{"event": "deactivated"}``
 
     With ``mention`` set, only messages containing the token are commands (token
     stripped) and the scan spans all chats; otherwise listening is toggled by the
     activate/deactivate phrases and stays in the self-thread.
+
+    ``permissions`` (an :class:`acl.Permissions`) gates WHO is read and surfaces
+    each command's sender/role/capabilities. Default = owner-only.
     """
+    perms = permissions or acl.Permissions(owner=self_handle)
+    allowed = perms.command_handles()  # privacy gate: only these senders are read
+
     act_needle = activate.lower()
     deact_needle = deactivate.lower()
     mention_needle = mention.lower() if mention else None
@@ -81,12 +90,15 @@ def iter_events(
     while True:
         con = M.connect()  # reopen so the WAL-aware read sees new messages
         emitted = False
-        for msg in M.fetch_sent_since(con, cursor, self_handle, all_chats):
+        for msg in M.fetch_commands_since(con, cursor, self_handle, allowed, all_chats):
             cursor = msg.rowid  # always advance, even for ignored messages
             text = msg.text.strip()
             low = text.lower()
             if bot_tag and bot_tag in msg.text:
                 continue  # the agent's own reply — never react to it
+            # Defense in depth: only act for senders who may issue commands.
+            if not perms.can(msg.sender, acl.CMD):
+                continue
             # Texting yourself records both a sent (is_from_me=1) and a received
             # (is_from_me=0) copy with the same text/time; skip the duplicate.
             if last is not None and [msg.ts, text] == last:
@@ -118,11 +130,21 @@ def iter_events(
                         "source": "self" if is_self else (msg.chat_name or msg.chat_id),
                         "chat_id": None if is_self else msg.chat_id,
                         "group": msg.is_group and not is_self,
+                        "sender": msg.sender,
+                        "role": perms.role_for(msg.sender),
+                        "capabilities": sorted(perms.caps_for(msg.sender)),
                     }
                     emitted = True
                 else:
                     last = [msg.ts, text]
-                    yield {"event": "command", "ts": msg.ts, "text": text}
+                    yield {
+                        "event": "command",
+                        "ts": msg.ts,
+                        "text": text,
+                        "sender": msg.sender,
+                        "role": perms.role_for(msg.sender),
+                        "capabilities": sorted(perms.caps_for(msg.sender)),
+                    }
                     emitted = True
             write_state(cursor, active, last)
             if once and emitted:
