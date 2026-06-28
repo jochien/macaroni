@@ -2,15 +2,16 @@
 
 ### Your Mac, at your command.
 
-**Macaroni** is a friendly bridge between you and your Mac. Text yourself a quick
-note and your Mac acts on it. Ask your AI assistant to check your messages, and
-soon to add a reminder, jot a note, or check your calendar. One bowl, many
-noodles — a growing **suite of macOS app tools** that any AI agent can use.
+**Macaroni** is a friendly bridge between you and your Mac. Text a quick note —
+to your AI agent or to yourself with the agent listening — and your Mac acts on
+it. Ask your AI assistant to check your messages, and soon to add a reminder, jot
+a note, or check your calendar. One bowl, many noodles — a growing **suite of
+macOS app tools** that any AI agent can use.
 
 v0.1 serves the first noodle: **Messages (iMessage)**, exposed three ways that
 share one core — a local [MCP](https://modelcontextprotocol.io) server, a `roni`
 CLI, and an **iMessage control loop** that lets you drive an agent from your phone
-by texting yourself.
+over iMessage.
 
 > macOS only. Everything runs **locally** on your Mac — no server to host, nothing
 > exposed to the network.
@@ -49,18 +50,6 @@ your orders.
 
 ---
 
-## Why macaroni (vs running a full agent)
-
-Macaroni is a **model-agnostic agent _bridge_** — the part that gives an AI **hands**
-(macOS app tools) and a **mouth/ears** (iMessage), while you **bring your own AI CLI**
-for the brain.
-
-Running a full local agent loop is awkward: cloud models get **token-expensive**, and
-local models are **slow** on modest hardware (e.g. an 8GB MacBook). Macaroni sidesteps
-that by **piping** each request to an AI CLI you already have (the GitHub Copilot CLI),
-so the model/subscription you're already paying for does the thinking — macaroni just
-supplies the **tools + transport + dispatcher**.
-
 ## Deployment models
 
 | Model | How you talk to it | Replies | Setup |
@@ -74,7 +63,7 @@ zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
 
 ---
 
-## Why it's local-only (and why that's good)
+## Why it's local-only
 
 Macaroni needs **Full Disk Access** to read `~/Library/Messages/chat.db` and
 **Automation permission** for the Messages app to send. Because of that it must run
@@ -86,8 +75,8 @@ your Mac.
 | | Local stdio MCP (used here) | Remote HTTP MCP |
 |---|---|---|
 | Hosting | None — client spawns it | You run a server somewhere |
-| Network exposure | Zero | Exposed over HTTP |
-| Fit for a Mac-local tool | Ideal | Wrong (would expose your data) |
+| Network exposure | None | Exposed over HTTP |
+| Where your data goes | Stays on your Mac | Sent to/through a server |
 
 ## Install
 
@@ -164,13 +153,22 @@ including the absolute-path gotcha — is in [docs/install.md](docs/install.md).
 
 ## The bridge: an iMessage control loop
 
-Text **yourself** to drive an agent remotely. With a mention token, only messages
-you write that contain the token are treated as commands — everything else you text
-yourself stays private.
+Drive an agent remotely over iMessage. Two modes, matching the deployment models above:
+
+- **`--direct`** (dedicated agent Mac): text the agent's own contact. Every incoming
+  message from the owner is treated as a command; `--self` is the **owner's** handle.
+- **`--mention`** (single Mac): text **yourself** with a mention token. Only messages
+  you write that contain the token are commands — everything else you text yourself
+  stays private.
 
 ```bash
+# Single Mac — text yourself @roni:
 roni listen --once --reset --json \
   --self "you@icloud.com" --mention "@roni"
+
+# Dedicated agent Mac — text the agent's contact (--self is the owner):
+roni listen --once --reset --json \
+  --self "owner@icloud.com" --direct
 ```
 
 Emits one JSON event and exits (re-run to continue — state is persisted so an agent
@@ -204,7 +202,8 @@ mode is in [docs/architecture.md](docs/architecture.md).
 ## Run it always-on (launchd)
 
 ```bash
-roni daemon install --self you@icloud.com --mention "@roni"   # one OS-owned listener
+roni daemon install --self you@icloud.com --mention "@roni"   # single-Mac listener
+# or, dedicated agent Mac:  roni daemon install --self owner@icloud.com --direct
 roni daemon status
 roni daemon uninstall
 ```
