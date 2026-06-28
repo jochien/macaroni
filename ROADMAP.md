@@ -16,6 +16,7 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 - ✅ Privacy model: read-only DB, self-only listening, group context on request,
   confirm-before-group-send
 - ✅ Tests, packaging, docs, install guides (Claude / OpenAI / VS Code)
+- ✅ `roni setup` doctor — checks permissions/path, self-test, prints/writes client config
 
 ---
 
@@ -53,7 +54,8 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 ## Packaging & distribution
 - 🔜 Publish to **PyPI** (`pip install macaroni` / `pipx install macaroni`)
 - 🔜 **Homebrew** formula (`brew install macaroni`)
-- 🔜 One-line installer + a `roni setup` doctor (checks permissions, prints client config)
+- ✅ A `roni setup` doctor (checks permissions, prints/writes client config)
+- 🔜 One-line installer wrapping venv + `roni setup --write`
 - 💭 Signed app/menu-bar helper for non-technical users
 
 ## Quality

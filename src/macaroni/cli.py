@@ -10,6 +10,7 @@ cleanly:
   roni messages search <term> [N]           Search message text.
   roni messages context <chat> [N]          Recent messages in a chat/group.
   roni listen [opts]                         The iMessage bridge / control loop.
+  roni setup [--write] [--probe]             Check install & print client config.
 
   (future: roni reminders ..., roni notes ..., roni calendar ...)
 
@@ -23,6 +24,7 @@ import sys
 
 from . import messages as M
 from . import watch as W
+from . import setup_doctor
 
 
 def _print_messages(msgs) -> None:
@@ -94,6 +96,10 @@ def cmd_listen(args) -> int:
     return 0
 
 
+def cmd_setup(args) -> int:
+    return setup_doctor.run(write=args.write, probe=args.probe)
+
+
 def _add_messages(sub) -> None:
     mp = sub.add_parser("messages", help="macOS Messages (iMessage)")
     msub = mp.add_subparsers(dest="action", required=True)
@@ -149,6 +155,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="app", required=True)
     _add_messages(sub)
     _add_listen(sub)
+
+    s = sub.add_parser("setup", help="Check the install and print client config")
+    s.add_argument("--write", action="store_true",
+                   help="Write the MCP config into detected clients (backs up existing)")
+    s.add_argument("--probe", action="store_true",
+                   help="Actively test Messages automation (may show a permission dialog)")
+    s.set_defaults(func=cmd_setup)
+
     return p
 
 

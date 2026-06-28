@@ -58,6 +58,17 @@ Quick check from the terminal (after granting Full Disk Access to your terminal)
 .venv/bin/roni messages recent 3
 ```
 
+### Let the doctor do it
+
+`roni setup` checks macOS, Full Disk Access, Automation, the server path, runs a
+self-test, and prints the exact config for each detected client:
+
+```bash
+.venv/bin/roni setup            # report + copy-paste config blocks
+.venv/bin/roni setup --write    # also writes config into detected clients (.bak backup)
+.venv/bin/roni setup --probe    # actively test Messages automation (may prompt)
+```
+
 ---
 
 ## 3. Register the server

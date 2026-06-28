@@ -74,6 +74,13 @@ python3 -m pip install -e ".[mcp]"     # add ,dev for tests
   server). System Settings → Privacy & Security → Full Disk Access. Restart the app.
 - **Automation → Messages** → granted on first send; allow when prompted.
 
+### One-command checkup
+
+```bash
+roni setup            # checks permissions + path, prints client config
+roni setup --write    # also writes the config into detected clients (backs up)
+```
+
 ## Use it from the CLI
 
 The suite namespaces each app under `roni <app> <action>`, so it grows cleanly:
