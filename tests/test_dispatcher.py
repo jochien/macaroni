@@ -6,6 +6,41 @@ class StubAgent:
         return f"handled: {command}"
 
 
+def test_parse_directives_model():
+    assert D.parse_directives("/model gpt-5 what's up") == ("what's up", "gpt-5")
+    assert D.parse_directives("/model=claude summarize") == ("summarize", "claude")
+    assert D.parse_directives("just a question") == ("just a question", None)
+
+
+def test_clean_copilot_output_strips_trailer():
+    raw = "pong\n\nChanges    +0 -0\nAI Credits 1.99 (5s)\nTokens     up 13.8k\n"
+    assert D._clean_copilot_output(raw) == "pong"
+
+
+def test_copilot_agent_build_args():
+    a = D.CopilotAgent(default_model="auto", mcp_config="/cfg.json", copilot="/bin/copilot")
+    args = a.build_args("hello", "gpt-5")
+    assert args[:5] == ["/bin/copilot", "-p", "hello", "--model", "gpt-5"]
+    assert "--allow-all-tools" in args
+    assert "--additional-mcp-config" in args and "@/cfg.json" in args
+
+
+def test_handle_uses_model_directive():
+    seen = {}
+
+    class CaptureAgent:
+        def run(self, command, context):
+            seen["command"] = command
+            seen["model"] = context.get("model")
+            return "ok"
+
+    perms = acl.Permissions(owner="me@x")
+    ev = {"event": "command", "text": "/model gpt-5 hi there", "sender": "me@x", "source": "self"}
+    D._handle(ev, agent=CaptureAgent(), perms=perms, owner="me@x",
+              send=lambda to, text: None, bot_tag="🤖")
+    assert seen == {"command": "hi there", "model": "gpt-5"}
+
+
 def test_reply_target_routing():
     perms = acl.Permissions(owner="me@x", people={"+1555": "trusted", "mom@x": "limited"})
     # owner always replies to owner self-thread
