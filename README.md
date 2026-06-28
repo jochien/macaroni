@@ -15,6 +15,9 @@ by texting yourself.
 > macOS only. Everything runs **locally** on your Mac — no server to host, nothing
 > exposed to the network.
 
+> 🧑‍💻 **Resuming work (humans & agents)?** Open this repo, read [AGENTS.md](AGENTS.md),
+> then run `gh issue list --label roadmap` to grab a task. Full plan in [ROADMAP.md](ROADMAP.md).
+
 ---
 
 ## Why "Macaroni"? 🍝
