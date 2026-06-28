@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-06-28
+
+The "real brain + dedicated identity" release.
+
 ### Added
 - **Dedicated-identity deployment** (`--direct`) — run macaroni as the agent's own
   Apple ID (e.g. `stormclaw`); the owner texts the agent's contact and every message
@@ -23,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replies, safety rules), so a fresh agent knows how to tap Reminders/Calendar/
   Notes via `osascript`. Verified: `@roni show me my reminders` returned real
   To-Dos. Copilot tool-call display is stripped from replies.
+- Repo-root `AGENTS.md` (start-here for agents) and a GitHub Issues backlog
+  (label `roadmap`).
 
 ## [0.2.0] - 2026-06-28
 
@@ -61,6 +67,7 @@ The "suite + autonomy" release.
   (1:1 + group), via a core library, a CLI, an MCP server, and the iMessage
   control loop.
 
-[Unreleased]: https://github.com/jochien/macaroni/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/jochien/macaroni/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/jochien/macaroni/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jochien/macaroni/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jochien/macaroni/releases/tag/v0.1.0

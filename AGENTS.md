@@ -82,10 +82,14 @@ roni daemon install --self <handle> --agent copilot --model auto         # alway
 
 ## Current status (keep this current)
 
-- **v0.2.0** released (suite + autonomy). Unreleased: Copilot sub-agent, model
-  selection, sub-agent **skills**. Tests: 32 passing.
+- **v0.3.0** released — Copilot sub-agent (`--agent copilot`, `/model`), sub-agent
+  **skills**, and **`--direct`** dedicated-identity deployment (the stormclaw model).
+  33 tests passing.
 - The `@roni` loop, ACL, dispatcher, lock, daemon, and Copilot+skills agent are
   working and verified end-to-end over iMessage.
+- **Next up:** validate `--direct` live on stormclaw (its own Apple ID); first-class
+  app modules (`roni reminders`/`notes`/`calendar`); signed launcher for FDA. See
+  `gh issue list --label roadmap` and issue #26 (dedicated identity).
 
 ## Backlog & finishing work
 
