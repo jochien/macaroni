@@ -1,69 +1,131 @@
-# Installing Macaroni with AI clients
+# Setting up Macaroni in your AI client
 
-Macaroni's MCP server runs locally over **stdio**. Your AI client launches it as a
+Macaroni's MCP server runs **locally** over stdio. Your AI client launches it as a
 subprocess — there is no server to host and nothing is exposed to the network.
 
-## Prerequisites
+Three steps: **install**, **grant macOS permissions**, **register the server** with
+your client (Claude, OpenAI/ChatGPT, or VS Code + Copilot).
+
+---
+
+## 1. Install
 
 ```bash
-python3 -m pip install -e ".[mcp]"
+git clone https://github.com/jochien/macaroni
+cd macaroni
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[mcp]"
 ```
 
-Confirm the entry point is on your PATH:
+> macOS ships an "externally managed" Python, so a virtualenv (`.venv`) is the
+> reliable path. You can also use `pipx install macaroni` once it's published.
+
+### Find the absolute command path (important)
+
+AI clients do **not** inherit your shell's `PATH` or your virtualenv, so in their
+config you must point at the **full path** to `roni-mcp`:
 
 ```bash
-which roni-mcp
+echo "$PWD/.venv/bin/roni-mcp"
+# e.g. /Users/you/macaroni/.venv/bin/roni-mcp
 ```
 
-If it isn't, use the full interpreter form in the configs below:
-`"command": "python3", "args": ["-m", "macaroni.mcp_server"]`.
+Use that absolute path everywhere a config says `roni-mcp` below. (If you installed
+with `pipx`/globally and `which roni-mcp` prints a path, you can use the bare
+`roni-mcp` instead.)
 
-## macOS permissions
+---
+
+## 2. Grant macOS permissions (one time)
 
 1. **Full Disk Access** (to read `chat.db`): System Settings → Privacy & Security →
-   Full Disk Access → add the app that runs the server (your terminal, or the AI
-   client itself). **Restart that app** afterward — the grant only applies to newly
-   launched processes.
-2. **Automation → Messages** (to send): the first `send` triggers a prompt; click
-   **OK**. You can review it later under Privacy & Security → Automation.
+   Full Disk Access → add the app that **launches the server**. That's the AI client
+   itself (Claude, ChatGPT, VS Code) — or your terminal if you run `roni` by hand.
+   **Quit and reopen that app** afterward; the grant only applies to newly launched
+   processes.
+2. **Automation → Messages** (to send): the first send triggers a prompt — click
+   **OK**. Review later under Privacy & Security → Automation.
 
-## Claude Desktop
+Quick check from the terminal (after granting Full Disk Access to your terminal):
 
-`~/Library/Application Support/Claude/claude_desktop_config.json`:
+```bash
+.venv/bin/roni messages recent 3
+```
+
+---
+
+## 3. Register the server
+
+### Claude Desktop
+
+Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (create it if
+missing):
 
 ```json
 {
   "mcpServers": {
-    "macaroni": { "command": "roni-mcp" }
+    "macaroni": {
+      "command": "/Users/you/macaroni/.venv/bin/roni-mcp"
+    }
   }
 }
 ```
 
-Restart Claude Desktop. The `messages_*` tools appear in the tools list.
+Restart Claude Desktop. Open a chat → the `messages_*` tools appear in the tools
+(🔌) menu. Grant Claude **Full Disk Access** so the subprocess it spawns can read
+`chat.db`.
 
-## VS Code (GitHub Copilot)
+### OpenAI / ChatGPT
 
-Workspace `.vscode/mcp.json` or your user-level `mcp.json`:
+- **ChatGPT desktop app** (recent versions): Settings → **Connectors / MCP**
+  (Developer mode may need to be enabled) → **Add local MCP server** → set the
+  command to the absolute `roni-mcp` path above. Grant the ChatGPT app Full Disk
+  Access and restart it.
+- **OpenAI Agents SDK / API** (build your own agent): launch Macaroni as a stdio MCP
+  server. Example:
+
+  ```python
+  from agents.mcp import MCPServerStdio
+
+  macaroni = MCPServerStdio(params={
+      "command": "/Users/you/macaroni/.venv/bin/roni-mcp",
+  })
+  # register `macaroni` with your Agent's mcp_servers=[...]
+  ```
+
+> If your ChatGPT build only offers **remote** connectors (HTTPS URL), that path is
+> not appropriate here — Macaroni must run locally to reach your Messages. Use the
+> desktop local-MCP option or the Agents SDK above.
+
+### VS Code (GitHub Copilot)
+
+Create `.vscode/mcp.json` in your workspace (or add to your user `mcp.json` via the
+**MCP: Open User Configuration** command):
 
 ```json
 {
   "servers": {
-    "macaroni": { "type": "stdio", "command": "roni-mcp" }
+    "macaroni": {
+      "type": "stdio",
+      "command": "/Users/you/macaroni/.venv/bin/roni-mcp"
+    }
   }
 }
 ```
 
-## ChatGPT
+Open the Copilot Chat **Agent** mode → tools picker → enable **macaroni**. (Run the
+**MCP: List Servers** command to start/inspect it.) Grant VS Code Full Disk Access.
 
-Use the desktop app's MCP/connector support where available and point it at the
-`roni-mcp` stdio command (same shape as above). Remote-only connector setups
-are **not** appropriate here — the tool must run locally to reach your Messages.
+---
 
 ## Troubleshooting
 
-- **`chat.db not found` / cannot open** → Full Disk Access missing or app not
-  restarted after granting it.
+- **`chat.db not found` / cannot open** → Full Disk Access missing for the app that
+  launches the server, or you didn't restart it after granting.
+- **Tools don't appear** → the `command` path is wrong; use the absolute
+  `.venv/bin/roni-mcp` path, not a bare `roni-mcp`, unless it's globally on PATH.
 - **Empty `recent` results but Messages has data** → another process holds a lock,
   or the DB path is overridden; check `MACARONI_DB`.
 - **`send failed`** → Automation permission for Messages was denied; re-enable under
   Privacy & Security → Automation.
+

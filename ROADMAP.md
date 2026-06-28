@@ -1,0 +1,70 @@
+# Macaroni Roadmap 🍝
+
+Our running list of what to build. The platform is the **bowl**; each app is a
+**noodle**. v0.1 shipped the first noodle (Messages) plus the bridge (the iMessage
+control loop). This doc is mostly for us — to remember the plan.
+
+Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
+
+---
+
+## Shipped (v0.1)
+- ✅ Messages core (read: recent/thread/search/context; send: 1:1 + group)
+- ✅ MCP server (stdio, local) — `messages_*` tools
+- ✅ `roni` CLI, suite-namespaced (`roni messages …`)
+- ✅ iMessage control loop (`roni listen`) — mention mode `@roni`, self-thread + group
+- ✅ Privacy model: read-only DB, self-only listening, group context on request,
+  confirm-before-group-send
+- ✅ Tests, packaging, docs, install guides (Claude / OpenAI / VS Code)
+
+---
+
+## App modules (more noodles)
+- 🔜 **Reminders** — `roni reminders add/list/complete` (via `osascript`; list
+  "To-Dos", priority 1/5/9). First new noodle.
+- 🔜 **Notes** — `roni notes new/append/search`
+- 🔜 **Calendar** — `roni calendar today/add/next` (read-only first)
+- 💭 **Contacts** — name → handle resolution (powers "text Mom" by name)
+- 💭 **Mail** — `roni mail send/search` (Apple Mail via `osascript`)
+- 💭 **Shortcuts** — run any Shortcut by name (`shortcuts run …`) for instant breadth
+- 💭 **Files/Finder** — open, reveal, move, tag
+- 💭 **Clipboard** — read/set `pbcopy`/`pbpaste`
+- 💭 **Maps / Weather / Music** — lightweight read tools
+
+## The bridge / control loop
+- 🔜 Route loop commands to the **whole suite** (e.g. text "add milk to reminders")
+- 🔜 First-class **draft → confirm → send** flow for third-party / group replies
+- 🧪 Long-running daemon mode (launchd agent) vs. agent-driven `--once` loop
+- 💭 Per-sender allowlist; quiet hours; rate limiting
+- 💭 Attachments (images) in/out
+- 💭 Richer events: thread context window, quoted-reply detection
+
+## Agent UX & safety
+- 🔜 **Audit log** of every send (who/what/when) under `~/.macaroni/`
+- 🔜 Configurable confirmation policy (always-confirm vs. trusted actions)
+- 💭 Redaction / privacy filters for sensitive content in tool output
+- 💭 Dry-run mode for all send tools
+
+## MCP polish
+- 🔜 MCP **resources** (expose recent threads as readable resources)
+- 🔜 MCP **prompts** (e.g. "catch me up", "reply for me")
+- 💭 Tool annotations (read-only vs. destructive) for client UIs
+
+## Packaging & distribution
+- 🔜 Publish to **PyPI** (`pip install macaroni` / `pipx install macaroni`)
+- 🔜 **Homebrew** formula (`brew install macaroni`)
+- 🔜 One-line installer + a `roni setup` doctor (checks permissions, prints client config)
+- 💭 Signed app/menu-bar helper for non-technical users
+
+## Quality
+- 🔜 CI (GitHub Actions): lint + tests on macOS
+- 🔜 Integration tests against a fixture `chat.db`
+- 💭 Type checking (mypy/pyright) in CI
+
+---
+
+## Guiding principles
+1. **Local-first & private** — runs on the user's Mac; least-privilege reads.
+2. **One core, three surfaces** — MCP / CLI / loop all call the same module.
+3. **Suite-consistent** — every app is `roni <app> <action>` + `<app>_<action>` MCP tools.
+4. **Confirm before it affects other people.**

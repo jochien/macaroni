@@ -120,7 +120,8 @@ Add to `.vscode/mcp.json` (or your user `mcp.json`):
 Use the desktop app's MCP/connector support (where available) and point it at the
 `roni-mcp` stdio command, same as above.
 
-See [docs/install.md](docs/install.md) for details and troubleshooting.
+**Full step-by-step setup for Claude, OpenAI/ChatGPT, and VS Code + Copilot —
+including the absolute-path gotcha — is in [docs/install.md](docs/install.md).**
 
 ### Tools exposed
 `messages_recent`, `messages_thread`, `messages_search`, `messages_context`,
@@ -159,9 +160,15 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
   **confirm the exact text with you first**.
 
 ## Roadmap — more noodles
-- **Reminders** (`osascript`) → `roni reminders …`
-- **Notes** / **Calendar** → `roni notes …`, `roni calendar …`
-- Optional contacts resolution (name → handle)
+The platform is the **bowl**; each app is a **noodle**. Next up: **Reminders**, then
+**Notes**, **Calendar**, and **Contacts** (name → handle). The full plan lives in
+[ROADMAP.md](ROADMAP.md).
+
+```
+roni reminders add "milk"     # 🔜 next noodle
+roni notes new "idea"          # 🔜
+roni calendar today           # 🔜
+```
 
 ## License
 MIT — see [LICENSE](LICENSE).
