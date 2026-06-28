@@ -171,5 +171,10 @@ roni daemon uninstall                                         # remove it
 
 > Note: a launchd-spawned process needs **Full Disk Access** granted to the Python
 > interpreter that runs `roni` (not just your terminal) to read `chat.db`.
+>
+> ⚠️ **Security:** granting FDA to a general Homebrew Python is broad — every script
+> that interpreter runs then has full disk access — and fragile (the path embeds the
+> version, so upgrades break it). A future **code-signed launcher / app bundle** that
+> holds FDA narrowly is the proper fix (see [ROADMAP.md](../ROADMAP.md)).
 
 See [ROADMAP.md](../ROADMAP.md) for status.
