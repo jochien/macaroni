@@ -54,6 +54,11 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 - ✅ **Single owner** — single-instance lock (`roni stop`) + **launchd daemon**
   (`roni daemon install|uninstall|status|restart`) so exactly one OS-owned listener
   runs. ([docs/architecture.md](docs/architecture.md))
+- 🔜 **Scoped Full Disk Access for the daemon** — the launchd-spawned interpreter
+  needs FDA to read `chat.db`. Granting FDA to a general Homebrew Python is **broad
+  and fragile** (any script that interpreter runs gets full disk access; the path
+  contains the version, so upgrades break it). Fix: ship a **code-signed launcher /
+  app bundle** that holds FDA narrowly, and have `roni setup`/`roni daemon` use it.
 - 🧪 Long-running daemon hardening (log rotation, health checks)
 - ✅ **Whitelist + tiered permissions** — `roni perms` (owner/trusted/limited/blocked);
   read gate (only whitelisted senders) + capability gate (role on each command).
