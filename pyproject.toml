@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "macaroni"
-version = "0.1.0"
+version = "0.2.0"
 description = "Macaroni — a friendly bridge between you and your Mac. Text yourself, and your Mac acts on it. A growing suite of macOS app tools any AI agent can use, via MCP, a CLI, and an iMessage control loop."
 readme = "README.md"
 requires-python = ">=3.10"

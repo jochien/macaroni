@@ -7,5 +7,5 @@ tools any AI agent can use. v0.1 exposes macOS Messages (iMessage) through a CLI
 """
 from . import messages, watch
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["messages", "watch", "__version__"]
