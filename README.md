@@ -49,6 +49,31 @@ your orders.
 
 ---
 
+## Why macaroni (vs running a full agent)
+
+Macaroni is a **model-agnostic agent _bridge_** — the part that gives an AI **hands**
+(macOS app tools) and a **mouth/ears** (iMessage), while you **bring your own AI CLI**
+for the brain.
+
+Running a full local agent loop is awkward: cloud models get **token-expensive**, and
+local models are **slow** on modest hardware (e.g. an 8GB MacBook). Macaroni sidesteps
+that by **piping** each request to an AI CLI you already have (the GitHub Copilot CLI),
+so the model/subscription you're already paying for does the thinking — macaroni just
+supplies the **tools + transport + dispatcher**.
+
+## Deployment models
+
+| Model | How you talk to it | Replies | Setup |
+|---|---|---|---|
+| **Dedicated agent Mac** (`--direct`) | text the agent's **contact** (its own Apple ID, e.g. `stormclaw`) | genuinely incoming (left) | a Mac + Apple ID for the agent |
+| **Single Mac** (`--mention`) | text **yourself** `@roni …` | self-messages | none |
+
+The dedicated model is the intended setup — a small always-on Mac that bridges your
+hardware + apps to an AI, reachable from your phone. The single-Mac/`@roni` model is a
+zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
+
+---
+
 ## Why it's local-only (and why that's good)
 
 Macaroni needs **Full Disk Access** to read `~/Library/Messages/chat.db` and

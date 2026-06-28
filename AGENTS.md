@@ -74,6 +74,12 @@ roni serve  --self <handle> --agent copilot --model auto --with-tools   # autono
 roni daemon install --self <handle> --agent copilot --model auto         # always-on (needs FDA on the interpreter)
 ```
 
+**Two deployment models** (see `docs/deployment.md`):
+- **Dedicated agent Mac** (`--direct`): runs as the agent's own Apple ID (e.g.
+  `stormclaw`); you text its contact; every owner message is a command, replies are
+  incoming. `roni serve --self <owner-handle> --direct --agent copilot …`
+- **Single Mac** (`--mention "@roni"`): text yourself; zero-setup fallback.
+
 ## Current status (keep this current)
 
 - **v0.2.0** released (suite + autonomy). Unreleased: Copilot sub-agent, model

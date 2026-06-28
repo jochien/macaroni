@@ -52,6 +52,7 @@ def iter_events(
     interval: float = 3.0,
     once: bool = False,
     reset: bool = False,
+    direct: bool = False,
     permissions: "acl.Permissions | None" = None,
 ) -> Iterator[dict]:
     """Yield control events as messages arrive.
@@ -62,9 +63,14 @@ def iter_events(
          "group": bool, "sender": ..., "role": ..., "capabilities": [...]}``
       - ``{"event": "deactivated"}``
 
-    With ``mention`` set, only messages containing the token are commands (token
-    stripped) and the scan spans all chats; otherwise listening is toggled by the
-    activate/deactivate phrases and stays in the self-thread.
+    Three modes:
+    - ``mention`` set: only messages containing the token are commands (token
+      stripped); the scan spans all chats. (Self-texting `@roni` style.)
+    - ``direct=True``: every message from a permitted commander is a command, in
+      the self-thread, no token and no activation phrase. This is the
+      **dedicated-identity** deployment (e.g. running as `stormclaw`: text the
+      agent's contact directly). `deactivate` still stops it.
+    - neither: self-thread, toggled by the activate/deactivate phrases.
 
     ``permissions`` (an :class:`acl.Permissions`) gates WHO is read and surfaces
     each command's sender/role/capabilities. Default = owner-only.
@@ -80,11 +86,12 @@ def iter_events(
     state = None if reset else read_state()
     if state is None:
         con = M.connect()
-        state = {"cursor": M.max_rowid(con), "active": bool(mention_needle), "last": None}
+        start_active = bool(mention_needle) or direct
+        state = {"cursor": M.max_rowid(con), "active": start_active, "last": None}
         write_state(state["cursor"], state["active"], state.get("last"))
 
     cursor = state["cursor"]
-    active = state["active"] or bool(mention_needle)
+    active = state["active"] or bool(mention_needle) or direct
     last = state.get("last")  # [ts, text] of the last emitted command (dedup key)
 
     while True:

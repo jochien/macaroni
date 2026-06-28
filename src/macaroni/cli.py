@@ -107,13 +107,14 @@ def cmd_listen(args) -> int:
     def _loop():
         events = W.iter_events(
             args.self_handle,
-            mention=args.mention,
+            mention=None if getattr(args, "direct", False) else args.mention,
             activate=args.activate,
             deactivate=args.deactivate,
             bot_tag=args.bot_tag,
             interval=args.interval,
             once=args.once,
             reset=args.reset,
+            direct=getattr(args, "direct", False),
             permissions=perms,
         )
         for ev in events:
@@ -187,13 +188,14 @@ def cmd_serve(args) -> int:
     def _run():
         dispatcher.serve(
             args.self_handle,
-            mention=args.mention,
+            mention=None if getattr(args, "direct", False) else args.mention,
             permissions=perms,
             agent=agent,
             max_workers=args.max_workers,
             bot_tag=args.bot_tag,
             interval=args.interval,
             reset=args.reset,
+            direct=getattr(args, "direct", False),
             on_event=_log,
         )
 
@@ -227,6 +229,7 @@ def cmd_daemon(args) -> int:
         agent = getattr(args, "agent", None)
         return dict(
             mention=getattr(args, "mention", "@roni"),
+            direct=getattr(args, "direct", False),
             agent=agent,
             model=getattr(args, "model", "auto"),
             with_tools=getattr(args, "with_tools", False),
@@ -378,6 +381,10 @@ def _add_listen(sub) -> None:
                    help="Your own Apple ID email or phone (scopes the self-thread)")
     s.add_argument("--mention", default=None,
                    help="Only treat messages containing this token as commands (e.g. @roni)")
+    s.add_argument("--direct", action="store_true",
+                   help="Dedicated-identity mode: every owner message is a command "
+                        "(no @mention/activation). Run as the agent's own Apple ID, "
+                        "with --self = the owner's handle.")
     s.add_argument("--activate", default=W.DEFAULT_ACTIVATE)
     s.add_argument("--deactivate", default=W.DEFAULT_DEACTIVATE)
     s.add_argument("--bot-tag", dest="bot_tag", default=W.DEFAULT_BOT_TAG)
@@ -398,6 +405,9 @@ def _add_serve(sub) -> None:
                    help="Your own Apple ID email or phone (scopes the self-thread)")
     s.add_argument("--mention", default="@roni",
                    help="Mention token that marks a command (default @roni)")
+    s.add_argument("--direct", action="store_true",
+                   help="Dedicated-identity mode: every owner message is a command "
+                        "(no @mention). Use when running as the agent's own Apple ID.")
     s.add_argument("--agent", choices=["echo", "copilot", "subprocess"], default=None,
                    help="Sub-agent: copilot (GitHub Copilot CLI), subprocess (--agent-cmd), or echo")
     s.add_argument("--model", default="auto",
@@ -431,6 +441,8 @@ def _add_daemon(sub) -> None:
         s.add_argument("--self", dest="self_handle", required=True,
                        help="Your own Apple ID email or phone")
         s.add_argument("--mention", default="@roni")
+        s.add_argument("--direct", action="store_true",
+                       help="Dedicated-identity mode (no @mention; --self = owner handle)")
         s.add_argument("--agent", choices=["echo", "copilot", "subprocess"], default=None,
                        help="Sub-agent: copilot, subprocess (--agent-cmd), or echo")
         s.add_argument("--model", default="auto", help="Default model for the copilot agent")
