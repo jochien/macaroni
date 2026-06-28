@@ -1,0 +1,151 @@
+# Macaroni Architecture
+
+Macaroni is **one core with many surfaces**: a single Python library wraps each
+macOS app, and three front-ends expose it — an MCP server, a CLI, and the iMessage
+control loop. This doc explains how those fit together today and where the
+**dispatcher + sub-agents** design takes the control loop next.
+
+## One core, three surfaces
+
+```mermaid
+graph LR
+  subgraph clients[AI clients]
+    C[Claude Desktop]
+    G[ChatGPT / OpenAI]
+    V[VS Code Copilot]
+  end
+
+  subgraph mac[macaroni · local on your Mac]
+    MCP[MCP server<br/>roni-mcp · stdio]
+    CLI[CLI<br/>roni messages …]
+    LOOP[Control loop<br/>roni listen]
+    CORE[(core library<br/>messages.py · …)]
+    MCP --> CORE
+    CLI --> CORE
+    LOOP --> CORE
+  end
+
+  C & G & V -->|spawn locally| MCP
+  CORE --> DB[(chat.db · read-only)]
+  CORE --> APPS[Messages.app · Reminders · …<br/>via AppleScript]
+```
+
+**Principles**
+1. **Local-first & private** — runs on the user's Mac; least-privilege reads.
+2. **One core, three surfaces** — MCP / CLI / loop all call the same module.
+3. **Suite-consistent** — every app is `roni <app> <action>` and `<app>_<action>` MCP tools.
+4. **Confirm before it affects other people.**
+
+## The control loop today (agent-attached)
+
+`roni listen` watches for the messages you send yourself (or, with `--mention`, your
+`@roni` lines anywhere) and emits a command event. Today an **external agent** (e.g.
+Claude in a VS Code session) consumes those events, does the work, and replies.
+
+Because an agent runs in discrete turns, it uses `listen --once`: the loop exits
+after one event so the agent can act and reply, then **re-arms** by running it again.
+A persisted cursor (`~/.macaroni/watch_state.json`) makes each hand-off seamless.
+
+```mermaid
+sequenceDiagram
+  participant U as 📱 You
+  participant L as roni listen --once
+  participant A as Agent (Claude)
+  U->>L: text "@roni …"
+  L-->>A: {event: command, …}  (then exits)
+  A->>A: do the work (tools)
+  A-->>U: 🤖 reply (roni messages send)
+  A->>L: re-arm (run --once again)
+```
+
+This works, but the agent must babysit the loop, can only do one thing at a time,
+and can't choose a model per task.
+
+## Target: dispatcher + sub-agents
+
+A single long-running **dispatcher** owns the bridge; each command is handed to a
+short-lived **sub-agent** that does the work and replies. This is the classic
+orchestrator/supervisor + workers pattern.
+
+```mermaid
+graph TD
+  U[📱 You text @roni …] --> D[Dispatcher<br/>long-running daemon · launchd]
+
+  subgraph D_resp[Dispatcher owns]
+    direction LR
+    LISTEN[listen + dedup]
+    ROUTE[route + sessions]
+    SAFE[safety policy]
+  end
+  D --- D_resp
+
+  D -->|spawn per command| W1[Sub-agent A<br/>model: gpt-5]
+  D -->|spawn per command| W2[Sub-agent B<br/>model: claude]
+  D -->|spawn per command| W3[Sub-agent C<br/>model: …]
+
+  W1 --> T[(macaroni MCP tools)]
+  W2 --> T
+  W3 --> T
+  T --> CORE[(core library)]
+  CORE --> APPS[macOS apps]
+
+  W1 -->|🤖 reply| U
+  W2 -->|🤖 reply| U
+  W3 -->|🤖 reply| U
+```
+
+### Responsibilities
+
+| Component | Owns | Deliberately does NOT |
+|---|---|---|
+| **Dispatcher** | iMessage bridge, dedup, cursor/state, routing to sessions, model selection, **safety policy** (confirm-before-third-party-send), concurrency limits | "think" / call an LLM itself |
+| **Sub-agent** | One task: reason over the command, call macaroni tools, produce a reply | touch the bridge or other sessions |
+| **Tool layer** | The same MCP tools used by Claude/VS Code today | client-specific logic |
+| **Core library** | Read/send for each macOS app | any agent/orchestration logic |
+
+### Why this is better
+- **No re-arming** — the dispatcher loops forever; sub-agents come and go.
+- **Parallelism** — multiple commands run concurrently in isolated workers.
+- **Per-task model choice** — `@roni /model gpt-5 …` routes to a chosen model.
+- **Crash isolation** — a failing task can't take down the bridge.
+- **Sessions** — follow-ups route to the same sub-agent context; `@roni /new` resets.
+
+### Command flow
+
+```mermaid
+sequenceDiagram
+  participant U as 📱 You
+  participant D as Dispatcher (daemon)
+  participant W as Sub-agent (chosen model)
+  participant T as macaroni tools
+  U->>D: "@roni /model gpt-5 what's due today?"
+  D->>D: dedup, parse directives, pick/route session
+  D->>W: spawn worker(model=gpt-5, command, session)
+  W->>T: reminders_list / messages_* …
+  T-->>W: data
+  W-->>D: reply text (+ any send needs confirmation)
+  alt affects other people
+    D->>U: 🤖 confirm exact text first
+  else private reply
+    D-->>U: 🤖 answer
+  end
+```
+
+### Safety stays in the dispatcher
+The thin, auditable dispatcher enforces the rules regardless of which model a
+sub-agent uses:
+- read **only your** messages (`is_from_me=1` OR your handle); never others'.
+- group context only on explicit request.
+- **confirm before** any third-party / group send.
+- an audit log of every send under `~/.macaroni/`.
+
+## Migration path
+1. **Today** — agent-attached `listen --once` (works now).
+2. **Phase 1** — `roni listen` gains an autonomous mode: for each command, spawn a
+   sub-agent process that calls a configured LLM with the macaroni tools, then
+   replies. `--model` flag + `@roni /model …` directive.
+3. **Phase 2** — sessions (`@roni /new`, per-chat context), concurrency, audit log.
+4. **Phase 3** — ship as a **launchd** daemon so it runs without an open session;
+   `roni setup` installs/enables it.
+
+See [ROADMAP.md](../ROADMAP.md) for status.

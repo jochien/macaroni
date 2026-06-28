@@ -169,7 +169,8 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
 ## Roadmap — more noodles
 The platform is the **bowl**; each app is a **noodle**. Next up: **Reminders**, then
 **Notes**, **Calendar**, and **Contacts** (name → handle). The full plan lives in
-[ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md), and the **dispatcher + sub-agents** design for autonomous
+mode is in [docs/architecture.md](docs/architecture.md).
 
 ```
 roni reminders add "milk"     # 🔜 next noodle

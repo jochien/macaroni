@@ -38,7 +38,9 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 - 🔜 **Autonomous mode (model-selectable)** — today the loop is *agent-attached*: it
   feeds `@roni` commands to whatever session runs it (e.g. Claude in VS Code). Add a
   mode where `roni listen` calls an LLM API itself per command and replies
-  automatically, so you can drive it entirely from your phone:
+  automatically, so you can drive it entirely from your phone. Architecture (one
+  **dispatcher** + per-command **sub-agents**) is written up in
+  [docs/architecture.md](docs/architecture.md):
   - `--model` flag + in-message directive, e.g. `@roni /model gpt-5 summarize my day`
   - provider config in `~/.macaroni/` (OpenAI/Anthropic keys), default model
   - the model gets the macaroni tools (reuse the MCP tool layer) to read/send
