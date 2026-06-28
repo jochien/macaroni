@@ -6,6 +6,9 @@ control loop). This doc is mostly for us — to remember the plan.
 
 Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 
+> **Working on this?** Start at [AGENTS.md](AGENTS.md). The **actionable** version of
+> the 🔜 items below is tracked as GitHub Issues — run `gh issue list` to pick one up.
+
 ---
 
 ## Shipped (v0.1)
