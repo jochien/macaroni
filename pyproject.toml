@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "macommander"
+version = "0.1.0"
+description = "Pipe macOS apps (starting with Messages/iMessage) to AI agents via MCP, a CLI, and an iMessage control loop."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "macommander contributors" }]
+keywords = ["macos", "imessage", "messages", "mcp", "agent", "automation"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Chat",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# Install with `pip install macommander[mcp]` to enable the MCP server.
+mcp = ["mcp>=1.2.0"]
+dev = ["pytest>=7", "mcp>=1.2.0"]
+
+[project.scripts]
+macommander = "macommander.cli:main"
+# Backwards-compatible alias for the original helper name.
+imsg = "macommander.cli:main"
+macommander-mcp = "macommander.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/jochien/macommander"
+Issues = "https://github.com/jochien/macommander/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/macommander"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

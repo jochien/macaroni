@@ -1,0 +1,59 @@
+from macommander import messages as M
+from macommander import watch as W
+
+
+def _msg(rowid, text, chat_id="me@x", chat_name="", is_group=False):
+    return M.Message(
+        rowid=rowid, ts="2026-01-01 00:00:00", who="ME", text=text,
+        is_from_me=True, chat_id=chat_id, chat_name=chat_name, is_group=is_group,
+    )
+
+
+def _patch_state(monkeypatch, tmp_path):
+    monkeypatch.setattr(W, "STATE_DIR", str(tmp_path))
+    monkeypatch.setattr(W, "STATE_PATH", str(tmp_path / "watch_state.json"))
+
+
+def test_mention_mode_ignores_non_mentions(monkeypatch, tmp_path):
+    _patch_state(monkeypatch, tmp_path)
+    monkeypatch.setattr(W.M, "connect", lambda: object())
+    monkeypatch.setattr(W.M, "max_rowid", lambda con: 0)
+    batch = [
+        _msg(1, "just a private note to myself"),
+        _msg(2, "@me what is 2 plus 2"),
+    ]
+    monkeypatch.setattr(W.M, "fetch_sent_since", lambda con, cur, sh, ac: [m for m in batch if m.rowid > cur])
+
+    events = list(W.iter_events("me@x", mention="@me", once=True, reset=True))
+    assert events == [
+        {"event": "command", "ts": "2026-01-01 00:00:00", "text": "what is 2 plus 2",
+         "source": "self", "chat_id": None, "group": False}
+    ]
+
+
+def test_mention_from_group_carries_source(monkeypatch, tmp_path):
+    _patch_state(monkeypatch, tmp_path)
+    monkeypatch.setattr(W.M, "connect", lambda: object())
+    monkeypatch.setattr(W.M, "max_rowid", lambda con: 0)
+    batch = [_msg(5, "@me summarize this", chat_id="grp123", chat_name="HOT MESS", is_group=True)]
+    monkeypatch.setattr(W.M, "fetch_sent_since", lambda con, cur, sh, ac: [m for m in batch if m.rowid > cur])
+
+    events = list(W.iter_events("me@x", mention="@me", once=True, reset=True))
+    assert events[0]["text"] == "summarize this"
+    assert events[0]["source"] == "HOT MESS"
+    assert events[0]["chat_id"] == "grp123"
+    assert events[0]["group"] is True
+
+
+def test_bot_tag_replies_are_skipped(monkeypatch, tmp_path):
+    _patch_state(monkeypatch, tmp_path)
+    monkeypatch.setattr(W.M, "connect", lambda: object())
+    monkeypatch.setattr(W.M, "max_rowid", lambda con: 0)
+    batch = [
+        _msg(7, "\U0001F916 here is my reply, ignore me"),  # bot tag -> skipped
+        _msg(8, "@me ping"),
+    ]
+    monkeypatch.setattr(W.M, "fetch_sent_since", lambda con, cur, sh, ac: [m for m in batch if m.rowid > cur])
+
+    events = list(W.iter_events("me@x", mention="@me", once=True, reset=True))
+    assert events[0]["text"] == "ping"

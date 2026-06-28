@@ -1,0 +1,117 @@
+"""The iMessage control loop.
+
+Listen for messages you send to yourself (or, with a mention token, anywhere you
+write ``@you``) and turn them into command events an agent can act on. State is
+persisted so each ``--once`` invocation resumes where the last left off, which is
+what lets an agent drive an interactive loop one turn at a time.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from typing import Iterator
+
+from . import messages as M
+
+DEFAULT_ACTIVATE = "turn on imessage listening"
+DEFAULT_DEACTIVATE = "turn off imessage listening"
+DEFAULT_BOT_TAG = "\U0001F916"  # 🤖 — prefix the agent puts on its own replies
+
+STATE_DIR = os.path.expanduser(os.environ.get("MACOMMANDER_HOME", "~/.macommander"))
+STATE_PATH = os.path.join(STATE_DIR, "watch_state.json")
+
+
+def read_state() -> dict | None:
+    try:
+        with open(STATE_PATH) as fh:
+            data = json.load(fh)
+        return {"cursor": int(data["cursor"]), "active": bool(data.get("active", False))}
+    except (FileNotFoundError, ValueError, KeyError):
+        return None
+
+
+def write_state(cursor: int, active: bool) -> None:
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(STATE_PATH, "w") as fh:
+        json.dump({"cursor": cursor, "active": active}, fh)
+
+
+def iter_events(
+    self_handle: str,
+    *,
+    mention: str | None = None,
+    activate: str = DEFAULT_ACTIVATE,
+    deactivate: str = DEFAULT_DEACTIVATE,
+    bot_tag: str = DEFAULT_BOT_TAG,
+    interval: float = 3.0,
+    once: bool = False,
+    reset: bool = False,
+) -> Iterator[dict]:
+    """Yield control events as messages arrive.
+
+    Events:
+      - ``{"event": "activated"}``
+      - ``{"event": "command", "text": ..., "source": ..., "chat_id": ..., "group": bool}``
+      - ``{"event": "deactivated"}``
+
+    With ``mention`` set, only messages containing the token are commands (token
+    stripped) and the scan spans all chats; otherwise listening is toggled by the
+    activate/deactivate phrases and stays in the self-thread.
+    """
+    act_needle = activate.lower()
+    deact_needle = deactivate.lower()
+    mention_needle = mention.lower() if mention else None
+    all_chats = bool(mention_needle)
+
+    state = None if reset else read_state()
+    if state is None:
+        con = M.connect()
+        state = {"cursor": M.max_rowid(con), "active": bool(mention_needle)}
+        write_state(state["cursor"], state["active"])
+
+    cursor = state["cursor"]
+    active = state["active"] or bool(mention_needle)
+
+    while True:
+        con = M.connect()  # reopen so the WAL-aware read sees new messages
+        emitted = False
+        for msg in M.fetch_sent_since(con, cursor, self_handle, all_chats):
+            cursor = msg.rowid  # always advance, even for ignored messages
+            text = msg.text.strip()
+            low = text.lower()
+            if bot_tag and bot_tag in msg.text:
+                continue  # the agent's own reply — never react to it
+            if not active:
+                if act_needle in low:
+                    active = True
+                    yield {"event": "activated", "ts": msg.ts}
+                    emitted = True
+            else:
+                if deact_needle in low:
+                    active = False
+                    yield {"event": "deactivated", "ts": msg.ts}
+                    emitted = True
+                elif mention_needle is not None:
+                    idx = low.find(mention_needle)
+                    if idx == -1:
+                        continue  # not addressed to the agent — ignore
+                    command = (text[:idx] + text[idx + len(mention):]).strip()
+                    is_self = msg.chat_id == self_handle
+                    yield {
+                        "event": "command",
+                        "ts": msg.ts,
+                        "text": command,
+                        "source": "self" if is_self else (msg.chat_name or msg.chat_id),
+                        "chat_id": None if is_self else msg.chat_id,
+                        "group": msg.is_group and not is_self,
+                    }
+                    emitted = True
+                else:
+                    yield {"event": "command", "ts": msg.ts, "text": text}
+                    emitted = True
+            write_state(cursor, active)
+            if once and emitted:
+                return
+        write_state(cursor, active)
+        time.sleep(interval)

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# macommander runtime state (local cursor for the watch loop)
+.macommander/
+*.watch_state.json
+
+# OS
+.DS_Store
