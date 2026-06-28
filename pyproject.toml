@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "macommander"
+name = "macaroni"
 version = "0.1.0"
-description = "Pipe macOS apps (starting with Messages/iMessage) to AI agents via MCP, a CLI, and an iMessage control loop."
+description = "Macaroni — a friendly bridge between you and your Mac. Text yourself, and your Mac acts on it. A growing suite of macOS app tools any AI agent can use, via MCP, a CLI, and an iMessage control loop."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "macommander contributors" }]
-keywords = ["macos", "imessage", "messages", "mcp", "agent", "automation"]
+authors = [{ name = "Macaroni contributors" }]
+keywords = ["macos", "imessage", "messages", "mcp", "agent", "automation", "reminders"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
@@ -22,22 +22,22 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-# Install with `pip install macommander[mcp]` to enable the MCP server.
+# Install with `pip install macaroni[mcp]` to enable the MCP server.
 mcp = ["mcp>=1.2.0"]
 dev = ["pytest>=7", "mcp>=1.2.0"]
 
 [project.scripts]
-macommander = "macommander.cli:main"
-# Backwards-compatible alias for the original helper name.
-imsg = "macommander.cli:main"
-macommander-mcp = "macommander.mcp_server:main"
+# `roni` is the friendly command; `macaroni` is the long-form alias.
+roni = "macaroni.cli:main"
+macaroni = "macaroni.cli:main"
+roni-mcp = "macaroni.mcp_server:main"
 
 [project.urls]
-Homepage = "https://github.com/jochien/macommander"
-Issues = "https://github.com/jochien/macommander/issues"
+Homepage = "https://github.com/jochien/macaroni"
+Issues = "https://github.com/jochien/macaroni/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/macommander"]
+packages = ["src/macaroni"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

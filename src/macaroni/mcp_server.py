@@ -1,11 +1,11 @@
-"""macommander MCP server.
+"""Macaroni MCP server.
 
 Exposes macOS Messages as MCP tools so Claude Desktop, ChatGPT (desktop /
 connectors), and VS Code Copilot can read and send iMessages. Runs locally over
 stdio — the AI client launches this process; nothing is hosted remotely.
 
-Install the optional dependency first:  pip install "macommander[mcp]"
-Run:  macommander-mcp   (or: python -m macommander.mcp_server)
+Install the optional dependency first:  pip install "macaroni[mcp]"
+Run:  roni-mcp   (or: python -m macaroni.mcp_server)
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ try:
 except ImportError:  # pragma: no cover - optional dependency
     print(
         "The MCP server needs the optional 'mcp' dependency.\n"
-        'Install it with:  pip install "macommander[mcp]"',
+        'Install it with:  pip install "macaroni[mcp]"',
         file=sys.stderr,
     )
     raise SystemExit(1)
@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover - optional dependency
 from . import messages as M
 
 mcp = FastMCP(
-    "macommander",
+    "macaroni",
     instructions=(
         "Tools for macOS Messages (iMessage). Reading requires Full Disk Access; "
         "sending requires Automation permission for Messages. Privacy rules: by "

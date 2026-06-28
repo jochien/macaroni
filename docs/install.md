@@ -1,7 +1,7 @@
-# Installing macommander with AI clients
+# Installing Macaroni with AI clients
 
-macommander's MCP server runs locally over **stdio**. Your AI client launches it as
-a subprocess — there is no server to host and nothing is exposed to the network.
+Macaroni's MCP server runs locally over **stdio**. Your AI client launches it as a
+subprocess — there is no server to host and nothing is exposed to the network.
 
 ## Prerequisites
 
@@ -12,11 +12,11 @@ python3 -m pip install -e ".[mcp]"
 Confirm the entry point is on your PATH:
 
 ```bash
-which macommander-mcp
+which roni-mcp
 ```
 
 If it isn't, use the full interpreter form in the configs below:
-`"command": "python3", "args": ["-m", "macommander.mcp_server"]`.
+`"command": "python3", "args": ["-m", "macaroni.mcp_server"]`.
 
 ## macOS permissions
 
@@ -34,7 +34,7 @@ If it isn't, use the full interpreter form in the configs below:
 ```json
 {
   "mcpServers": {
-    "macommander": { "command": "macommander-mcp" }
+    "macaroni": { "command": "roni-mcp" }
   }
 }
 ```
@@ -48,7 +48,7 @@ Workspace `.vscode/mcp.json` or your user-level `mcp.json`:
 ```json
 {
   "servers": {
-    "macommander": { "type": "stdio", "command": "macommander-mcp" }
+    "macaroni": { "type": "stdio", "command": "roni-mcp" }
   }
 }
 ```
@@ -56,7 +56,7 @@ Workspace `.vscode/mcp.json` or your user-level `mcp.json`:
 ## ChatGPT
 
 Use the desktop app's MCP/connector support where available and point it at the
-`macommander-mcp` stdio command (same shape as above). Remote-only connector setups
+`roni-mcp` stdio command (same shape as above). Remote-only connector setups
 are **not** appropriate here — the tool must run locally to reach your Messages.
 
 ## Troubleshooting
@@ -64,6 +64,6 @@ are **not** appropriate here — the tool must run locally to reach your Message
 - **`chat.db not found` / cannot open** → Full Disk Access missing or app not
   restarted after granting it.
 - **Empty `recent` results but Messages has data** → another process holds a lock,
-  or the DB path is overridden; check `MACOMMANDER_DB`.
+  or the DB path is overridden; check `MACARONI_DB`.
 - **`send failed`** → Automation permission for Messages was denied; re-enable under
   Privacy & Security → Automation.

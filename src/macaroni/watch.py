@@ -18,7 +18,7 @@ DEFAULT_ACTIVATE = "turn on imessage listening"
 DEFAULT_DEACTIVATE = "turn off imessage listening"
 DEFAULT_BOT_TAG = "\U0001F916"  # 🤖 — prefix the agent puts on its own replies
 
-STATE_DIR = os.path.expanduser(os.environ.get("MACOMMANDER_HOME", "~/.macommander"))
+STATE_DIR = os.path.expanduser(os.environ.get("MACARONI_HOME", "~/.macaroni"))
 STATE_PATH = os.path.join(STATE_DIR, "watch_state.json")
 
 

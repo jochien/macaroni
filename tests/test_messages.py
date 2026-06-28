@@ -1,4 +1,4 @@
-from macommander import messages as M
+from macaroni import messages as M
 
 
 def _streamtyped(text: str) -> bytes:

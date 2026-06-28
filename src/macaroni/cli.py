@@ -1,13 +1,17 @@
-"""macommander command-line interface.
+"""Macaroni command-line interface — `roni`.
 
-Subcommands:
-  send <recipient> <text>        Send a 1:1 iMessage.
-  send-chat <chat> <text>        Send to a chat/group (posts to everyone).
-  recent [N]                     Show the N most recent messages.
-  thread <contact> [N]           Show the last N messages with a contact.
-  search <term> [N]              Search message text.
-  context <chat> [N]             Recent messages in a specific chat/group.
-  watch [opts]                   Run the iMessage control loop (see --help).
+The suite namespaces each macOS app as its own command group, so it grows
+cleanly:
+
+  roni messages send <recipient> <text>     Send a 1:1 iMessage.
+  roni messages send-chat <chat> <text>     Send to a chat/group (everyone).
+  roni messages recent [N]                  Show recent messages.
+  roni messages thread <contact> [N]        Show a conversation with a contact.
+  roni messages search <term> [N]           Search message text.
+  roni messages context <chat> [N]          Recent messages in a chat/group.
+  roni listen [opts]                         The iMessage bridge / control loop.
+
+  (future: roni reminders ..., roni notes ..., roni calendar ...)
 
 Reading needs Full Disk Access; sending needs Automation permission for Messages.
 """
@@ -35,22 +39,23 @@ def _format_event(ev: dict) -> str:
     return f"[{ev.get('ts', '')}] {ev['event']}"
 
 
-def cmd_recent(args) -> int:
+# --- messages app actions --------------------------------------------------- #
+def cmd_msg_recent(args) -> int:
     _print_messages(M.recent(args.n))
     return 0
 
 
-def cmd_thread(args) -> int:
+def cmd_msg_thread(args) -> int:
     _print_messages(M.thread(args.contact, args.n))
     return 0
 
 
-def cmd_search(args) -> int:
+def cmd_msg_search(args) -> int:
     _print_messages(M.search(args.term, args.n))
     return 0
 
 
-def cmd_context(args) -> int:
+def cmd_msg_context(args) -> int:
     msgs = M.context(args.chat, args.n)
     if not msgs:
         print(f"no messages found for chat {args.chat!r}", file=sys.stderr)
@@ -59,26 +64,20 @@ def cmd_context(args) -> int:
     return 0
 
 
-def cmd_send(args) -> int:
+def cmd_msg_send(args) -> int:
     M.send_message(args.recipient, args.text)
     print(f"sent to {args.recipient}: {args.text}")
     return 0
 
 
-def cmd_send_chat(args) -> int:
+def cmd_msg_send_chat(args) -> int:
     M.send_chat(args.chat, args.text)
     print(f"sent to chat {args.chat}: {args.text}")
     return 0
 
 
-def cmd_watch(args) -> int:
-    if not args.self_handle:
-        print(
-            "watch: --self HANDLE is required (your own Apple ID email or phone). "
-            "It scopes listening to the chat where you message yourself.",
-            file=sys.stderr,
-        )
-        return 2
+# --- the bridge / control loop ---------------------------------------------- #
+def cmd_listen(args) -> int:
     events = W.iter_events(
         args.self_handle,
         mention=args.mention,
@@ -95,44 +94,46 @@ def cmd_watch(args) -> int:
     return 0
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="macommander", description="Pipe macOS Messages to AI agents.")
-    sub = p.add_subparsers(dest="command", required=True)
+def _add_messages(sub) -> None:
+    mp = sub.add_parser("messages", help="macOS Messages (iMessage)")
+    msub = mp.add_subparsers(dest="action", required=True)
 
-    s = sub.add_parser("send", help="Send a 1:1 iMessage")
+    s = msub.add_parser("send", help="Send a 1:1 iMessage")
     s.add_argument("recipient")
     s.add_argument("text")
-    s.set_defaults(func=cmd_send)
+    s.set_defaults(func=cmd_msg_send)
 
-    s = sub.add_parser("send-chat", help="Send to a chat/group (everyone)")
+    s = msub.add_parser("send-chat", help="Send to a chat/group (everyone)")
     s.add_argument("chat")
     s.add_argument("text")
-    s.set_defaults(func=cmd_send_chat)
+    s.set_defaults(func=cmd_msg_send_chat)
 
-    s = sub.add_parser("recent", help="Show recent messages")
+    s = msub.add_parser("recent", help="Show recent messages")
     s.add_argument("n", nargs="?", type=int, default=15)
-    s.set_defaults(func=cmd_recent)
+    s.set_defaults(func=cmd_msg_recent)
 
-    s = sub.add_parser("thread", help="Show a conversation with a contact")
+    s = msub.add_parser("thread", help="Show a conversation with a contact")
     s.add_argument("contact")
     s.add_argument("n", nargs="?", type=int, default=20)
-    s.set_defaults(func=cmd_thread)
+    s.set_defaults(func=cmd_msg_thread)
 
-    s = sub.add_parser("search", help="Search message text")
+    s = msub.add_parser("search", help="Search message text")
     s.add_argument("term")
     s.add_argument("n", nargs="?", type=int, default=20)
-    s.set_defaults(func=cmd_search)
+    s.set_defaults(func=cmd_msg_search)
 
-    s = sub.add_parser("context", help="Recent messages in a specific chat/group")
+    s = msub.add_parser("context", help="Recent messages in a specific chat/group")
     s.add_argument("chat")
     s.add_argument("n", nargs="?", type=int, default=20)
-    s.set_defaults(func=cmd_context)
+    s.set_defaults(func=cmd_msg_context)
 
-    s = sub.add_parser("watch", help="Run the iMessage control loop")
+
+def _add_listen(sub) -> None:
+    s = sub.add_parser("listen", help="Run the iMessage bridge / control loop")
     s.add_argument("--self", dest="self_handle", required=True,
                    help="Your own Apple ID email or phone (scopes the self-thread)")
     s.add_argument("--mention", default=None,
-                   help="Only treat messages containing this token as commands (e.g. @mjc)")
+                   help="Only treat messages containing this token as commands (e.g. @roni)")
     s.add_argument("--activate", default=W.DEFAULT_ACTIVATE)
     s.add_argument("--deactivate", default=W.DEFAULT_DEACTIVATE)
     s.add_argument("--bot-tag", dest="bot_tag", default=W.DEFAULT_BOT_TAG)
@@ -140,8 +141,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--once", action="store_true", help="Exit after the first event")
     s.add_argument("--reset", action="store_true", help="Start fresh from now")
     s.add_argument("--json", action="store_true", help="Emit JSON events")
-    s.set_defaults(func=cmd_watch)
+    s.set_defaults(func=cmd_listen)
 
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="roni", description="Macaroni — your Mac, at your command.")
+    sub = p.add_subparsers(dest="app", required=True)
+    _add_messages(sub)
+    _add_listen(sub)
     return p
 
 

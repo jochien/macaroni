@@ -1,5 +1,5 @@
-from macommander import messages as M
-from macommander import watch as W
+from macaroni import messages as M
+from macaroni import watch as W
 
 
 def _msg(rowid, text, chat_id="me@x", chat_name="", is_group=False):

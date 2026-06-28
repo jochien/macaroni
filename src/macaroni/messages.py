@@ -15,7 +15,7 @@ from typing import Iterator
 APPLE_EPOCH = 978307200  # seconds between 1970-01-01 and 2001-01-01 (Apple epoch)
 
 DB_PATH = os.path.expanduser(
-    os.environ.get("MACOMMANDER_DB", "~/Library/Messages/chat.db")
+    os.environ.get("MACARONI_DB", "~/Library/Messages/chat.db")
 )
 
 # Group chats use chat.style == 43; direct/self chats use 45.

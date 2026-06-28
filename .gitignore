@@ -13,8 +13,8 @@ venv/
 .mypy_cache/
 .ruff_cache/
 
-# macommander runtime state (local cursor for the watch loop)
-.macommander/
+# Macaroni runtime state (local cursor for the listen loop)
+.macaroni/
 *.watch_state.json
 
 # OS

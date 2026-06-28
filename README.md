@@ -1,17 +1,54 @@
-# macommander
+# 🍝 Macaroni
 
-**Pipe your Mac to an AI agent.** macommander exposes macOS apps to AI assistants
-through a local [MCP](https://modelcontextprotocol.io) server, a CLI, and an
-iMessage "control loop" that lets you drive an agent from your phone by texting
-yourself. v0.1 ships **Messages (iMessage)**; the architecture is built to grow to
-Reminders, Notes, Calendar, and other Mac tools.
+### Your Mac, at your command.
+
+**Macaroni** is a friendly bridge between you and your Mac. Text yourself a quick
+note and your Mac acts on it. Ask your AI assistant to check your messages, and
+soon to add a reminder, jot a note, or check your calendar. One bowl, many
+noodles — a growing **suite of macOS app tools** that any AI agent can use.
+
+v0.1 serves the first noodle: **Messages (iMessage)**, exposed three ways that
+share one core — a local [MCP](https://modelcontextprotocol.io) server, a `roni`
+CLI, and an **iMessage control loop** that lets you drive an agent from your phone
+by texting yourself.
 
 > macOS only. Everything runs **locally** on your Mac — no server to host, nothing
 > exposed to the network.
 
+---
+
+## Why "Macaroni"? 🍝
+
+Because the name is the product.
+
+- **Mac** is in the name twice over: it's your *Mac*, and in Gaelic *Mac‑* means
+  **"son of."**
+- **‑aroni → Roni.** In Hebrew, **Roni** (רוֹנִי) means **"my joy / my song,"** and
+  as a verb it's the imperative **"rejoice!"** — fittingly, *a command.* So
+  **Mac‑a‑Roni** reads as **"son of joy,"** a tool that takes your orders and
+  brings a little delight.
+- The dish itself traces back through Italian *maccheroni* to the Greek **makaria**,
+  rooted in **makar‑, "blessed / happy."** Macaroni has meant *the happy dish* for
+  a very long time.
+
+And the noodle is a shockingly good metaphor for what we're building:
+
+| 🍝 The noodle | 🛠️ The product |
+|---|---|
+| Many small pieces, one warm bowl | A **suite** of Mac tools working together |
+| The elbow's **bend** is a connector | The **bridge** between you and your Mac (over iMessage) |
+| Comfort food | An **approachable**, friendly agent — not a control panel |
+| "Use your noodle" | The **agent's brain** doing the thinking for you |
+
+So: the platform is the **bowl**, each app is a **noodle**, the iMessage link is the
+**bridge**, and **Roni** — a little elbow‑macaroni at the helm — is the one taking
+your orders.
+
+---
+
 ## Why it's local-only (and why that's good)
 
-macommander needs **Full Disk Access** to read `~/Library/Messages/chat.db` and
+Macaroni needs **Full Disk Access** to read `~/Library/Messages/chat.db` and
 **Automation permission** for the Messages app to send. Because of that it must run
 on your machine anyway — so the MCP server uses **stdio transport**: your AI client
 (Claude Desktop, ChatGPT, VS Code) launches the server as a subprocess when it
@@ -27,8 +64,8 @@ your Mac.
 ## Install
 
 ```bash
-git clone https://github.com/jochien/macommander
-cd macommander
+git clone https://github.com/jochien/macaroni
+cd macaroni
 python3 -m pip install -e ".[mcp]"     # add ,dev for tests
 ```
 
@@ -39,11 +76,14 @@ python3 -m pip install -e ".[mcp]"     # add ,dev for tests
 
 ## Use it from the CLI
 
+The suite namespaces each app under `roni <app> <action>`, so it grows cleanly:
+
 ```bash
-macommander recent 10
-macommander thread "+14255550123" 20
-macommander search "dinner"
-macommander send "you@icloud.com" "hello from the CLI"
+roni messages recent 10
+roni messages thread "+14255550123" 20
+roni messages search "dinner"
+roni messages send "you@icloud.com" "hello from the CLI"
+# coming soon:  roni reminders add "milk"   ·   roni notes new "idea"
 ```
 
 ## Use it as an MCP server
@@ -51,7 +91,7 @@ macommander send "you@icloud.com" "hello from the CLI"
 Run directly to test:
 
 ```bash
-macommander-mcp        # stdio server; Ctrl-C to stop
+roni-mcp        # stdio server; Ctrl-C to stop
 ```
 
 ### Claude Desktop
@@ -60,7 +100,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "macommander": { "command": "macommander-mcp" }
+    "macaroni": { "command": "roni-mcp" }
   }
 }
 ```
@@ -71,14 +111,14 @@ Add to `.vscode/mcp.json` (or your user `mcp.json`):
 ```json
 {
   "servers": {
-    "macommander": { "type": "stdio", "command": "macommander-mcp" }
+    "macaroni": { "type": "stdio", "command": "roni-mcp" }
   }
 }
 ```
 
 ### ChatGPT
 Use the desktop app's MCP/connector support (where available) and point it at the
-`macommander-mcp` stdio command, same as above.
+`roni-mcp` stdio command, same as above.
 
 See [docs/install.md](docs/install.md) for details and troubleshooting.
 
@@ -86,15 +126,15 @@ See [docs/install.md](docs/install.md) for details and troubleshooting.
 `messages_recent`, `messages_thread`, `messages_search`, `messages_context`,
 `messages_send`, `messages_send_chat`.
 
-## The iMessage control loop
+## The bridge: an iMessage control loop
 
 Text **yourself** to drive an agent remotely. With a mention token, only messages
 you write that contain the token are treated as commands — everything else you text
 yourself stays private.
 
 ```bash
-macommander watch --once --reset --json \
-  --self "you@icloud.com" --mention "@me"
+roni listen --once --reset --json \
+  --self "you@icloud.com" --mention "@roni"
 ```
 
 Emits one JSON event and exits (re-run to continue — state is persisted so an agent
@@ -104,7 +144,7 @@ can drive the loop one turn at a time):
 {"event": "command", "text": "what's on my calendar", "source": "self", "group": false}
 ```
 
-- `@me` works in **group chats** too; only *your* mention line is read, never other
+- `@roni` works in **group chats** too; only *your* mention line is read, never other
   people's messages or surrounding context.
 - Each event carries `source`, `chat_id`, and `group` so an agent knows where it came
   from and can reply privately (default) or, on explicit request, to the whole group.
@@ -118,10 +158,11 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
 - Posting to a group (`messages_send_chat`) messages other people — agents must
   **confirm the exact text with you first**.
 
-## Roadmap
-- Reminders (`osascript`) tool
-- Notes / Calendar tools
+## Roadmap — more noodles
+- **Reminders** (`osascript`) → `roni reminders …`
+- **Notes** / **Calendar** → `roni notes …`, `roni calendar …`
 - Optional contacts resolution (name → handle)
 
 ## License
 MIT — see [LICENSE](LICENSE).
+
