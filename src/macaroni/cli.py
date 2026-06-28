@@ -10,6 +10,7 @@ cleanly:
   roni messages search <term> [N]           Search message text.
   roni messages context <chat> [N]          Recent messages in a chat/group.
   roni listen [opts]                         The iMessage bridge / control loop.
+  roni serve [opts]                          Keep listening; sub-agent per command.
   roni setup [--write] [--probe]             Check install & print client config.
   roni perms <list|allow|remove|show>        Whitelist + tiered permissions.
 
@@ -27,6 +28,7 @@ from . import messages as M
 from . import watch as W
 from . import setup_doctor
 from . import acl
+from . import dispatcher
 
 
 def _print_messages(msgs) -> None:
@@ -112,6 +114,44 @@ def cmd_listen(args) -> int:
 
 def cmd_setup(args) -> int:
     return setup_doctor.run(write=args.write, probe=args.probe)
+
+
+def cmd_serve(args) -> int:
+    perms = (
+        acl.Permissions(owner=args.self_handle)
+        if args.no_acl
+        else acl.Permissions.load_or_default(args.self_handle)
+    )
+    agent_cmd = args.agent_cmd or os.environ.get("MACARONI_AGENT_CMD")
+    agent = dispatcher.SubprocessAgent(agent_cmd) if agent_cmd else dispatcher.EchoAgent()
+    kind = f"subprocess: {agent_cmd}" if agent_cmd else "echo (no agent configured)"
+    print(f"\U0001F35D roni serve — listening; sub-agent = {kind}", file=sys.stderr)
+    print("   say 'turn off imessage listening' or '@roni stop' to stop.", file=sys.stderr)
+
+    def _log(ev: dict) -> None:
+        if ev["event"] == "command":
+            who = ev.get("source")
+            tag = f" (from {who})" if who and who != "self" else ""
+            print(f"→ dispatch{tag}: {ev['text']}", file=sys.stderr)
+        else:
+            print(f"— {ev['event']}", file=sys.stderr)
+        sys.stderr.flush()
+
+    try:
+        dispatcher.serve(
+            args.self_handle,
+            mention=args.mention,
+            permissions=perms,
+            agent=agent,
+            max_workers=args.max_workers,
+            bot_tag=args.bot_tag,
+            interval=args.interval,
+            reset=args.reset,
+            on_event=_log,
+        )
+    except KeyboardInterrupt:
+        print("\nstopped.", file=sys.stderr)
+    return 0
 
 
 # --- permissions ------------------------------------------------------------ #
@@ -254,11 +294,30 @@ def _add_listen(sub) -> None:
     s.set_defaults(func=cmd_listen)
 
 
+def _add_serve(sub) -> None:
+    s = sub.add_parser("serve", help="Keep listening; run a sub-agent per command")
+    s.add_argument("--self", dest="self_handle", required=True,
+                   help="Your own Apple ID email or phone (scopes the self-thread)")
+    s.add_argument("--mention", default="@roni",
+                   help="Mention token that marks a command (default @roni)")
+    s.add_argument("--agent-cmd", dest="agent_cmd", default=None,
+                   help="Shell command for the sub-agent (task on stdin -> reply on stdout). "
+                        "Defaults to MACARONI_AGENT_CMD, else a built-in echo agent.")
+    s.add_argument("--max-workers", dest="max_workers", type=int, default=4)
+    s.add_argument("--bot-tag", dest="bot_tag", default=W.DEFAULT_BOT_TAG)
+    s.add_argument("--interval", type=float, default=3.0)
+    s.add_argument("--reset", action="store_true", help="Start fresh from now")
+    s.add_argument("--no-acl", action="store_true",
+                   help="Ignore the permissions file; owner-only (just you)")
+    s.set_defaults(func=cmd_serve)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="roni", description="Macaroni — your Mac, at your command.")
     sub = p.add_subparsers(dest="app", required=True)
     _add_messages(sub)
     _add_listen(sub)
+    _add_serve(sub)
     _add_perms(sub)
 
     s = sub.add_parser("setup", help="Check the install and print client config")

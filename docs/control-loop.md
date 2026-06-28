@@ -61,3 +61,24 @@ conversation. The event includes the group's `chat_id` and `group: true`.
 |---|---|---|---|
 | Mention (recommended) | `--mention "@roni"` | all chats, your `@roni` lines | precise, private control |
 | Session | `turn on/off imessage listening` | self-thread only | hands-free dictation bursts |
+
+## Autonomous: `roni serve` (dispatcher + sub-agents)
+
+`roni listen` emits events for an external agent to handle (and re-arm). `roni serve`
+instead **keeps listening** and runs a **sub-agent per command**, replying
+automatically — until you text `turn off imessage listening` or `@roni stop`.
+
+```bash
+# built-in echo agent (runnable demo)
+roni serve --self "you@icloud.com" --mention "@roni"
+
+# real intelligence: point the sub-agent at your LLM CLI
+roni serve --self "you@icloud.com" --agent-cmd "llm -m gpt-5"
+# or: export MACARONI_AGENT_CMD="my-agent"
+```
+
+The sub-agent receives the task on **stdin** and context as `MACARONI_SENDER`,
+`MACARONI_ROLE`, `MACARONI_CHAT_ID`, `MACARONI_SOURCE`, `MACARONI_GROUP` env vars,
+and prints the reply to **stdout**. Commands run **concurrently** (`--max-workers`),
+are **ACL-gated**, and replies route safely (owner → your self-thread; a
+whitelisted person → only them). See [architecture.md](architecture.md).
