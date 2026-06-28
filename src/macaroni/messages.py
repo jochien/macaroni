@@ -213,26 +213,35 @@ def context(chat: str, n: int = 20) -> list[Message]:
 def fetch_sent_since(
     con: sqlite3.Connection, after_rowid: int, self_handle: str, all_chats: bool
 ) -> list[Message]:
-    """Messages YOU sent (is_from_me=1) newer than ``after_rowid``.
+    """Messages from YOU newer than ``after_rowid``.
+
+    "From you" means ``is_from_me = 1`` (sent on this Mac) OR the sender handle
+    equals ``self_handle`` — the latter catches the *received* self-copy that
+    appears when you text yourself **from another device (your phone)**, where
+    macOS records the message with ``is_from_me = 0``.
 
     - ``all_chats=False``: only the self 1:1 chat (chat_identifier == self_handle).
-    - ``all_chats=True``: every chat (used with --mention). Still is_from_me=1,
-      so other people's messages and group context are never read.
+    - ``all_chats=True``: every chat (used with --mention). Matching ``h.id =
+      self_handle`` keeps other people's messages out — in a group, only your own
+      lines have your handle (or sync as is_from_me=1).
     """
     sql = f"""
         SELECT m.ROWID, {_ts_expr()} AS ts, m.text, m.attributedBody,
-               c.chat_identifier, COALESCE(c.display_name, ''), c.style
+               c.chat_identifier, COALESCE(c.display_name, ''), c.style, m.is_from_me
         FROM message m
         JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
         JOIN chat c ON c.ROWID = cmj.chat_id
-        WHERE m.ROWID > ? AND m.is_from_me = 1
+        LEFT JOIN handle h ON m.handle_id = h.ROWID
+        WHERE m.ROWID > ? AND (m.is_from_me = 1 OR h.id = ?)
     """
     if all_chats:
-        rows = con.execute(sql + " ORDER BY m.ROWID ASC", (after_rowid,)).fetchall()
+        rows = con.execute(
+            sql + " ORDER BY m.ROWID ASC", (after_rowid, self_handle)
+        ).fetchall()
     else:
         rows = con.execute(
             sql + " AND c.chat_identifier = ? ORDER BY m.ROWID ASC",
-            (after_rowid, self_handle),
+            (after_rowid, self_handle, self_handle),
         ).fetchall()
     return [
         Message(
@@ -240,7 +249,7 @@ def fetch_sent_since(
             ts=r[1],
             who="ME",
             text=_text(r[2], r[3]),
-            is_from_me=True,
+            is_from_me=bool(r[7]),
             chat_id=r[4],
             chat_name=r[5],
             is_group=r[6] == STYLE_GROUP,

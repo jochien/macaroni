@@ -26,15 +26,19 @@ def read_state() -> dict | None:
     try:
         with open(STATE_PATH) as fh:
             data = json.load(fh)
-        return {"cursor": int(data["cursor"]), "active": bool(data.get("active", False))}
+        return {
+            "cursor": int(data["cursor"]),
+            "active": bool(data.get("active", False)),
+            "last": data.get("last"),
+        }
     except (FileNotFoundError, ValueError, KeyError):
         return None
 
 
-def write_state(cursor: int, active: bool) -> None:
+def write_state(cursor: int, active: bool, last=None) -> None:
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(STATE_PATH, "w") as fh:
-        json.dump({"cursor": cursor, "active": active}, fh)
+        json.dump({"cursor": cursor, "active": active, "last": last}, fh)
 
 
 def iter_events(
@@ -67,11 +71,12 @@ def iter_events(
     state = None if reset else read_state()
     if state is None:
         con = M.connect()
-        state = {"cursor": M.max_rowid(con), "active": bool(mention_needle)}
-        write_state(state["cursor"], state["active"])
+        state = {"cursor": M.max_rowid(con), "active": bool(mention_needle), "last": None}
+        write_state(state["cursor"], state["active"], state.get("last"))
 
     cursor = state["cursor"]
     active = state["active"] or bool(mention_needle)
+    last = state.get("last")  # [ts, text] of the last emitted command (dedup key)
 
     while True:
         con = M.connect()  # reopen so the WAL-aware read sees new messages
@@ -82,14 +87,21 @@ def iter_events(
             low = text.lower()
             if bot_tag and bot_tag in msg.text:
                 continue  # the agent's own reply — never react to it
+            # Texting yourself records both a sent (is_from_me=1) and a received
+            # (is_from_me=0) copy with the same text/time; skip the duplicate.
+            if last is not None and [msg.ts, text] == last:
+                write_state(cursor, active, last)
+                continue
             if not active:
                 if act_needle in low:
                     active = True
+                    last = [msg.ts, text]
                     yield {"event": "activated", "ts": msg.ts}
                     emitted = True
             else:
                 if deact_needle in low:
                     active = False
+                    last = [msg.ts, text]
                     yield {"event": "deactivated", "ts": msg.ts}
                     emitted = True
                 elif mention_needle is not None:
@@ -98,6 +110,7 @@ def iter_events(
                         continue  # not addressed to the agent — ignore
                     command = (text[:idx] + text[idx + len(mention):]).strip()
                     is_self = msg.chat_id == self_handle
+                    last = [msg.ts, text]
                     yield {
                         "event": "command",
                         "ts": msg.ts,
@@ -108,10 +121,11 @@ def iter_events(
                     }
                     emitted = True
                 else:
+                    last = [msg.ts, text]
                     yield {"event": "command", "ts": msg.ts, "text": text}
                     emitted = True
-            write_state(cursor, active)
+            write_state(cursor, active, last)
             if once and emitted:
                 return
-        write_state(cursor, active)
+        write_state(cursor, active, last)
         time.sleep(interval)
