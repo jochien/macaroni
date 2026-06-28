@@ -36,6 +36,7 @@ from . import acl
 from . import dispatcher
 from . import lock
 from . import daemon as daemon_mod
+from . import skills
 
 
 def _print_messages(msgs) -> None:
@@ -155,8 +156,10 @@ def _build_agent(args):
     if choice == "copilot":
         mcp = _copilot_mcp_config() if getattr(args, "with_tools", False) else None
         copilot = os.environ.get("MACARONI_COPILOT") or shutil.which("copilot") or "copilot"
-        agent = dispatcher.CopilotAgent(default_model=args.model, mcp_config=mcp, copilot=copilot)
-        return agent, f"copilot (model={args.model}{', +tools' if mcp else ''})"
+        agent_dir = skills.ensure_agent_dir()  # AGENTS.md skills loaded by Copilot
+        agent = dispatcher.CopilotAgent(default_model=args.model, mcp_config=mcp,
+                                        copilot=copilot, cwd=agent_dir)
+        return agent, f"copilot (model={args.model}{', +tools' if mcp else ''}, +skills)"
     if choice == "subprocess" and agent_cmd:
         return dispatcher.SubprocessAgent(agent_cmd), f"subprocess: {agent_cmd}"
     return dispatcher.EchoAgent(), "echo (no agent configured)"

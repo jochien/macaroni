@@ -78,14 +78,25 @@ class SubprocessAgent:
 
 
 _COPILOT_TRAILER = re.compile(r"^(Changes|AI Credits|Tokens|Total duration)\b")
+# Copilot renders tool calls as box-drawing blocks (● header, │ body, └ footer).
+_COPILOT_TOOL_LINE = re.compile(r"^\s*[●│└┌├┤┬┴┼]")
 
 
 def _clean_copilot_output(out: str) -> str:
-    """Strip the Copilot CLI's stats trailer (Changes / AI Credits / Tokens ...)."""
-    lines = out.splitlines()
-    while lines and (not lines[-1].strip() or _COPILOT_TRAILER.match(lines[-1].strip())):
-        lines.pop()
-    return "\n".join(lines).strip()
+    """Reduce Copilot CLI stdout to just the reply text.
+
+    Drops the tool-execution display (● / │ / └ blocks), collapses blank runs,
+    and removes the stats trailer (Changes / AI Credits / Tokens ...).
+    """
+    kept = [ln for ln in out.splitlines() if not _COPILOT_TOOL_LINE.match(ln)]
+    cleaned: list[str] = []
+    for ln in kept:
+        if not ln.strip() and (not cleaned or not cleaned[-1].strip()):
+            continue  # collapse consecutive blank lines
+        cleaned.append(ln)
+    while cleaned and (not cleaned[-1].strip() or _COPILOT_TRAILER.match(cleaned[-1].strip())):
+        cleaned.pop()
+    return "\n".join(cleaned).strip()
 
 
 class CopilotAgent:

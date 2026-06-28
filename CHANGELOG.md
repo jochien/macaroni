@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   selectable via `--model` and per-message `@roni /model <name> …`. `--with-tools`
   attaches macaroni's MCP server so the agent can read/send messages.
   Verified end-to-end over iMessage (GPT-5.4-mini round-trip).
+- **Sub-agent skills** — a materialized `AGENTS.md` (`~/.macaroni/agent/`) gives
+  Copilot sub-agents macaroni's conventions (Reminders list "To-Dos", SMS-short
+  replies, safety rules), so a fresh agent knows how to tap Reminders/Calendar/
+  Notes via `osascript`. Verified: `@roni show me my reminders` returned real
+  To-Dos. Copilot tool-call display is stripped from replies.
 
 ## [0.2.0] - 2026-06-28
 
