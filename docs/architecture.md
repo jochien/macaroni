@@ -36,6 +36,90 @@ graph LR
 3. **Suite-consistent** — every app is `roni <app> <action>` and `<app>_<action>` MCP tools.
 4. **Confirm before it affects other people.**
 
+## How the files connect (module map)
+
+Every surface funnels into one core (`messages.py`). `cli.py` is the hub that wires
+the building blocks together; `watch.py`/`dispatcher.py` are the loop; `acl`,
+`lock`, `skills`, `daemon` are leaf modules with no internal deps.
+
+```mermaid
+graph TD
+  subgraph entry[Entry points]
+    RONI([roni]):::ep
+    RMCP([roni-mcp]):::ep
+  end
+
+  RONI --> CLI[cli.py]
+  RMCP --> MCP[mcp_server.py]
+
+  subgraph surfaces[Surfaces]
+    CLI
+    MCP
+    SETUP[setup_doctor.py]
+  end
+
+  subgraph loop[Control loop]
+    WATCH[watch.py]
+    DISP[dispatcher.py]
+  end
+
+  subgraph blocks[Building blocks]
+    ACL[acl.py]
+    LOCK[lock.py]
+    SKILLS[skills.py]
+    DAEMON[daemon.py]
+  end
+
+  CORE[(messages.py · core)]
+
+  CLI --> WATCH & DISP & ACL & LOCK & SKILLS & DAEMON & SETUP & CORE
+  DISP --> WATCH & ACL & CORE
+  WATCH --> ACL & CORE
+  MCP --> CORE
+  SETUP --> CORE
+  CORE --> DB[(chat.db · read-only)]
+  CORE --> APPS[Messages / Reminders / … via AppleScript]
+
+  classDef ep fill:#ffe9b3,stroke:#d9a300;
+```
+
+| Module | Role |
+|---|---|
+| `messages.py` | **Core** — read `chat.db` + send via AppleScript; `Message` dataclass |
+| `cli.py` | The `roni` CLI — wires everything together (the hub) |
+| `mcp_server.py` | MCP server (`roni-mcp`) — `messages_*` tools |
+| `watch.py` | Listen loop — reads commands, dedup, modes (mention / direct / session) |
+| `dispatcher.py` | `roni serve` — sub-agent per command (`Echo/Subprocess/CopilotAgent`) |
+| `acl.py` | Permissions (owner/trusted/limited/blocked) |
+| `lock.py` | Single-instance lock (`roni stop`) |
+| `skills.py` | Materializes the sub-agent's runtime `AGENTS.md` |
+| `daemon.py` | launchd LaunchAgent (`roni daemon …`) |
+| `setup_doctor.py` | `roni setup` — install/permissions doctor |
+
+## Deployment models (who the agent is)
+
+The same loop runs two ways (see [deployment.md](deployment.md)):
+- **Dedicated identity (`--direct`)** — the agent runs on its *own* Mac/Apple ID
+  (e.g. `stormclaw`); you text its contact, replies are genuinely incoming. Every
+  owner message is a command (no token).
+- **Single Mac (`--mention`)** — runs on your Mac; you text *yourself* `@roni …`.
+
+```mermaid
+graph LR
+  subgraph A[Dedicated agent Mac: stormclaw]
+    SERVE[roni serve --direct<br/>--agent copilot]
+    COREA[(messages.py)]
+    CLIAGENT[GitHub Copilot CLI<br/>+ skills + MCP tools]
+    SERVE --> COREA
+    SERVE --> CLIAGENT
+  end
+  PHONE[📱 You] -->|iMessage to stormclaw| COREA
+  COREA -->|reply from stormclaw → incoming| PHONE
+  CLIAGENT --> MACAPPS[Reminders / Calendar / Notes / shell]
+```
+
+
+
 ## The control loop today (agent-attached)
 
 `roni listen` watches for the messages you send yourself (or, with `--mention`, your

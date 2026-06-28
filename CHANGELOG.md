@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Dedicated-identity deployment** (`--direct`) — run macaroni as the agent's own
+  Apple ID (e.g. `stormclaw`); the owner texts the agent's contact and every message
+  is a command (no `@mention`), with replies arriving as normal incoming messages.
+  The self-texting `@roni` (`--mention`) flow stays as a single-Mac fallback. New
+  `docs/deployment.md`; architecture doc gains a module map + deployment diagrams.
 - **Copilot sub-agent** for `roni serve`/`roni daemon` (`--agent copilot`): each
   `@roni` command runs as a headless **GitHub Copilot CLI** session. Model is
   selectable via `--model` and per-message `@roni /model <name> …`. `--with-tools`

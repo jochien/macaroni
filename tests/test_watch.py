@@ -61,3 +61,20 @@ def test_bot_tag_replies_are_skipped(monkeypatch, tmp_path):
 
     events = list(W.iter_events("me@x", mention="@me", once=True, reset=True))
     assert events[0]["text"] == "ping"
+
+
+def test_direct_mode_treats_every_owner_message_as_command(monkeypatch, tmp_path):
+    """Dedicated-identity mode: no @mention; the owner's incoming messages
+    (is_from_me=0 with their handle) become commands directly."""
+    _patch_state(monkeypatch, tmp_path)
+    monkeypatch.setattr(W.M, "connect", lambda: object())
+    monkeypatch.setattr(W.M, "max_rowid", lambda con: 0)
+    batch = [_msg(1, "what's the weather", sender="owner@x", is_from_me=False)]
+    monkeypatch.setattr(W.M, "fetch_commands_since",
+                        lambda con, cur, sh, allowed, ac: [m for m in batch if m.rowid > cur])
+
+    from macaroni import acl
+    perms = acl.Permissions(owner="owner@x")
+    events = list(W.iter_events("owner@x", direct=True, once=True, reset=True, permissions=perms))
+    assert events[0]["event"] == "command"
+    assert events[0]["text"] == "what's the weather"
