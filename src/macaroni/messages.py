@@ -1,4 +1,4 @@
-"""Core macOS Messages access for macommander.
+"""Core macOS Messages access for Macaroni.
 
 Read paths use a read-only connection to ``~/Library/Messages/chat.db`` (needs
 Full Disk Access). Send paths drive the Messages app via AppleScript (needs

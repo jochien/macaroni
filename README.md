@@ -2,18 +2,18 @@
 
 ### Your Mac, at your command.
 
-**Macaroni** is a friendly bridge between you and your Mac. Text a quick note —
-to your AI agent or to yourself with the agent listening — and your Mac acts on
-it. Ask your AI assistant to check your messages, and soon to add a reminder, jot
-a note, or check your calendar. One bowl, many noodles — a growing **suite of
+**Macaroni** is a friendly bridge between you and your Mac. Text a quick note,
+either to your AI agent or to yourself with the agent listening, and your Mac acts
+on it. Ask your AI assistant to check your messages, and soon to add a reminder, jot
+a note, or check your calendar. One bowl, many noodles: a growing **suite of
 macOS app tools** that any AI agent can use.
 
-v0.1 serves the first noodle: **Messages (iMessage)**, exposed three ways that
-share one core — a local [MCP](https://modelcontextprotocol.io) server, a `roni`
+Today it serves the first noodle: **Messages (iMessage)**, exposed three ways that
+share one core: a local [MCP](https://modelcontextprotocol.io) server, a `roni`
 CLI, and an **iMessage control loop** that lets you drive an agent from your phone
 over iMessage.
 
-> macOS only. Everything runs **locally** on your Mac — no server to host, nothing
+> macOS only. Everything runs **locally** on your Mac, with no server to host and nothing
 > exposed to the network.
 
 > 🧑‍💻 **Resuming work (humans & agents)?** Open this repo, read [AGENTS.md](AGENTS.md),
@@ -28,7 +28,7 @@ Because the name is the product.
 - **Mac** is in the name twice over: it's your *Mac*, and in Gaelic *Mac‑* means
   **"son of."**
 - **‑aroni → Roni.** In Hebrew, **Roni** (רוֹנִי) means **"my joy / my song,"** and
-  as a verb it's the imperative **"rejoice!"** — fittingly, *a command.* So
+  as a verb it's the imperative **"rejoice!"**, fittingly *a command.* So
   **Mac‑a‑Roni** reads as **"son of joy,"** a tool that takes your orders and
   brings a little delight.
 - The dish itself traces back through Italian *maccheroni* to the Greek **makaria**,
@@ -41,11 +41,11 @@ And the noodle is a shockingly good metaphor for what we're building:
 |---|---|
 | Many small pieces, one warm bowl | A **suite** of Mac tools working together |
 | The elbow's **bend** is a connector | The **bridge** between you and your Mac (over iMessage) |
-| Comfort food | An **approachable**, friendly agent — not a control panel |
+| Comfort food | An **approachable**, friendly agent, not a control panel |
 | "Use your noodle" | The **agent's brain** doing the thinking for you |
 
 So: the platform is the **bowl**, each app is a **noodle**, the iMessage link is the
-**bridge**, and **Roni** — a little elbow‑macaroni at the helm — is the one taking
+**bridge**, and **Roni**, a little elbow‑macaroni at the helm, is the one taking
 your orders.
 
 ---
@@ -57,7 +57,7 @@ your orders.
 | **Dedicated agent Mac** (`--direct`) | text the agent's **contact** (its own Apple ID, e.g. `stormclaw`) | genuinely incoming (left) | a Mac + Apple ID for the agent |
 | **Single Mac** (`--mention`) | text **yourself** `@roni …` | self-messages | none |
 
-The dedicated model is the intended setup — a small always-on Mac that bridges your
+The dedicated model is the intended setup: a small always-on Mac that bridges your
 hardware + apps to an AI, reachable from your phone. The single-Mac/`@roni` model is a
 zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
 
@@ -67,14 +67,14 @@ zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
 
 Macaroni needs **Full Disk Access** to read `~/Library/Messages/chat.db` and
 **Automation permission** for the Messages app to send. Because of that it must run
-on your machine anyway — so the MCP server uses **stdio transport**: your AI client
+on your machine anyway, so the MCP server uses **stdio transport**: your AI client
 (Claude Desktop, ChatGPT, VS Code) launches the server as a subprocess when it
 starts and talks to it over stdin/stdout. No hosting, no open ports, nothing leaves
 your Mac.
 
 | | Local stdio MCP (used here) | Remote HTTP MCP |
 |---|---|---|
-| Hosting | None — client spawns it | You run a server somewhere |
+| Hosting | None; client spawns it | You run a server somewhere |
 | Network exposure | None | Exposed over HTTP |
 | Where your data goes | Stays on your Mac | Sent to/through a server |
 
@@ -144,8 +144,8 @@ Add to `.vscode/mcp.json` (or your user `mcp.json`):
 Use the desktop app's MCP/connector support (where available) and point it at the
 `roni-mcp` stdio command, same as above.
 
-**Full step-by-step setup for Claude, OpenAI/ChatGPT, and VS Code + Copilot —
-including the absolute-path gotcha — is in [docs/install.md](docs/install.md).**
+**Full step-by-step setup for Claude, OpenAI/ChatGPT, and VS Code + Copilot,
+including the absolute-path gotcha, is in [docs/install.md](docs/install.md).**
 
 ### Tools exposed
 `messages_recent`, `messages_thread`, `messages_search`, `messages_context`,
@@ -158,20 +158,20 @@ Drive an agent remotely over iMessage. Two modes, matching the deployment models
 - **`--direct`** (dedicated agent Mac): text the agent's own contact. Every incoming
   message from the owner is treated as a command; `--self` is the **owner's** handle.
 - **`--mention`** (single Mac): text **yourself** with a mention token. Only messages
-  you write that contain the token are commands — everything else you text yourself
+  you write that contain the token are commands; everything else you text yourself
   stays private.
 
 ```bash
-# Single Mac — text yourself @roni:
+# Single Mac, text yourself @roni:
 roni listen --once --reset --json \
   --self "you@icloud.com" --mention "@roni"
 
-# Dedicated agent Mac — text the agent's contact (--self is the owner):
+# Dedicated agent Mac, text the agent's contact (--self is the owner):
 roni listen --once --reset --json \
   --self "owner@icloud.com" --direct
 ```
 
-Emits one JSON event and exits (re-run to continue — state is persisted so an agent
+Emits one JSON event and exits (re-run to continue; state is persisted so an agent
 can drive the loop one turn at a time):
 
 ```json
@@ -188,12 +188,12 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
 ## Privacy & safety model
 - Reads are **read-only**; the Messages database is never modified.
 - The control loop reads **only messages you send** (plus people you explicitly
-  whitelist) — see [docs/permissions.md](docs/permissions.md) for tiered access.
+  whitelist). See [docs/permissions.md](docs/permissions.md) for tiered access.
 - Group context is read **only on explicit request** (`messages_context`).
-- Posting to a group (`messages_send_chat`) messages other people — agents must
+- Posting to a group (`messages_send_chat`) messages other people, so agents must
   **confirm the exact text with you first**.
 
-## Roadmap — more noodles
+## Roadmap: more noodles
 The platform is the **bowl**; each app is a **noodle**. Next up: **Reminders**, then
 **Notes**, **Calendar**, and **Contacts** (name → handle). The full plan lives in
 [ROADMAP.md](ROADMAP.md), and the **dispatcher + sub-agents** design for autonomous
@@ -209,8 +209,13 @@ roni daemon uninstall
 ```
 
 ## Project
-- [CHANGELOG.md](CHANGELOG.md) — versioned release notes (SemVer).
-- [CONTRIBUTING.md](CONTRIBUTING.md) — branch → PR → release workflow.
+- [CHANGELOG.md](CHANGELOG.md): versioned release notes (SemVer).
+- [CONTRIBUTING.md](CONTRIBUTING.md): branch → PR → release workflow.
+
+## Feedback
+This is early and experimental, and feedback is very welcome. Open an
+[issue](https://github.com/jochien/macaroni/issues) with bugs, ideas, or how you'd
+like to use it. PRs welcome too (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ```
 roni reminders add "milk"     # 🔜 next noodle
@@ -219,5 +224,5 @@ roni calendar today           # 🔜
 ```
 
 ## License
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 

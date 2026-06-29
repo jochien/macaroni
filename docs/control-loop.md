@@ -4,6 +4,10 @@ Drive an AI agent from your phone by texting **yourself**. The agent watches you
 self-thread (and, with a mention token, your `@roni` lines anywhere), acts on each
 command, and replies privately.
 
+> This page covers the **single-Mac (`--mention`)** flow. On a dedicated agent Mac
+> you text the agent's own contact and pass `--direct` (no token; every owner
+> message is a command) — see [deployment.md](deployment.md).
+
 ## Quick start
 
 ```bash

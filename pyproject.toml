@@ -9,7 +9,7 @@ description = "Macaroni — a friendly bridge between you and your Mac. Text you
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Macaroni contributors" }]
+authors = [{ name = "jochien" }]
 keywords = ["macos", "imessage", "messages", "mcp", "agent", "automation", "reminders"]
 classifiers = [
     "Environment :: Console",

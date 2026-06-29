@@ -51,8 +51,7 @@ roni serve --self "<your-handle>" --mention "@roni" \
 
 Only your `@roni` lines are treated as commands; everything else you text yourself
 stays private. Trade-off: replies are *self-messages*, so on your phone they can
-render inconsistently (sometimes right/blue) — purely cosmetic. See
-[issue #26](https://github.com/jochien/macaroni/issues/26).
+render inconsistently (sometimes right/blue) — purely cosmetic.
 
 ## Which should I use?
 
