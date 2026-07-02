@@ -15,10 +15,32 @@ This is the intended primary model: a small always-on Mac that **bridges your Ma
 hardware + apps to an AI**, reachable over iMessage.
 
 ### Setup (on the agent Mac, e.g. stormclaw)
+
+> **Fresh-account bring-up checklist.** These steps run on the *agent's* macOS
+> account (a dedicated login or a dedicated machine), not your everyday one. You do
+> **not** need VS Code here — macaroni is a plain `pip install`, and the Copilot
+> sub-agent uses the standalone **Copilot CLI**.
+
+0. **Install macaroni + the Copilot CLI:**
+   ```bash
+   git clone https://github.com/jochien/macaroni && cd macaroni
+   python3 -m venv .venv && .venv/bin/pip install -e ".[mcp]"
+   npm install -g @github/copilot        # then run `copilot` once to sign in
+   ```
+   The Copilot CLI needs a GitHub account **with Copilot access** signed in (your
+   own subscription is fine, even if the macOS user is the agent's). Use
+   `.venv/bin/roni …` below, or add `.venv/bin` to `PATH`.
+
 1. Sign **Messages** into the agent's Apple ID. Send a first iMessage to/from your
    own number so a 1:1 thread exists.
 2. Grant **Full Disk Access** (to read `chat.db`) and allow **Automation → Messages**
    (and Reminders/Calendar/Notes if you want those skills). Run `roni setup`.
+
+   > ⚠️ FDA must be granted to the **Python interpreter** that runs `roni` (not just
+   > the terminal), and this is the known-fragile step — see the FDA note in
+   > [architecture.md](architecture.md). If `roni setup` reports `chat.db` unreadable,
+   > check this first.
+
 3. Make yourself the commander and start the dispatcher in **direct** mode:
 
    ```bash
