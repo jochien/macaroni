@@ -96,6 +96,22 @@ graph TD
 | `daemon.py` | launchd LaunchAgent (`roni daemon …`) |
 | `setup_doctor.py` | `roni setup` — install/permissions doctor |
 
+## Two `AGENTS.md` files (build-time vs runtime)
+
+A common point of confusion: there are **two** `AGENTS.md` files, for different
+audiences. The one at the repo root teaches an agent (or person) **building
+macaroni**. `skills.py` *generates* a second one that teaches the short-lived
+Copilot **sub-agent** answering each `@roni` command (Reminders list is "To-Dos",
+keep replies SMS-short, confirm before third-party sends, etc.).
+
+```mermaid
+graph LR
+  REPO[repo-root AGENTS.md<br/>build-time · how to build macaroni] -.-> DEVAGENT[You / Copilot<br/>working in the repo]
+  SKILLS[skills.py] -->|materializes| RUNTIME[~/.macaroni/agent/AGENTS.md<br/>runtime skills]
+  RUNTIME --> SUBAGENT[Copilot sub-agent<br/>answers @roni]
+  SUBAGENT --> APPS[Reminders / Calendar / Notes …]
+```
+
 ## Deployment models (who the agent is)
 
 The same loop runs two ways (see [deployment.md](deployment.md)):

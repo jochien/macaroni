@@ -9,6 +9,20 @@ capabilities. This is enforced in two places:
 2. **Capability gate** — each command event carries the sender's `role` and
    `capabilities`, and the agent/dispatcher must stay within them.
 
+```mermaid
+flowchart TD
+  M[Incoming message] --> G1{Read gate<br/>sender whitelisted?}
+  G1 -->|no| DROP[Ignored · never read]
+  G1 -->|yes| CMD[Command event<br/>+ role + capabilities]
+  CMD --> G2{Capability gate<br/>action within role?}
+  G2 -->|no| REFUSE[Refused]
+  G2 -->|yes| ACT[Run tools / do the work]
+  ACT --> G3{Reply target}
+  G3 -->|owner| SELF[Reply to your thread]
+  G3 -->|whitelisted person| THEM[Reply only to them]
+  G3 -->|third party / group| CONFIRM[Confirm exact text first]
+```
+
 ## Tiers (default)
 
 | Role | Capabilities | Meaning |
