@@ -24,7 +24,7 @@ Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 ---
 
 ## App modules (more noodles)
-- 🔜 **Reminders** — `roni reminders add/list/complete` (via `osascript`; list
+- ✅ **Reminders** — `roni reminders add/list/complete` (via `osascript`; list
   "To-Dos", priority 1/5/9). First new noodle.
 - 🔜 **Notes** — `roni notes new/append/search`
 - 🔜 **Calendar** — `roni calendar today/add/next` (read-only first)
