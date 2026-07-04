@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Reminders module** — `roni reminders list/add/complete` CLI subcommands and
+  `reminders_list`/`reminders_add`/`reminders_complete` MCP tools. Drives Apple
+  Reminders via `osascript`. Default list is "To-Dos"; priority 1=high, 5=medium,
+  9=low, 0=none. First new app noodle beyond Messages. Closes #7.
+
 ## [0.3.0] - 2026-06-28
 
 The "real brain + dedicated identity" release.

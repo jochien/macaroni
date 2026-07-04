@@ -22,12 +22,14 @@ except ImportError:  # pragma: no cover - optional dependency
     raise SystemExit(1)
 
 from . import messages as M
+from . import reminders as R
 
 mcp = FastMCP(
     "macaroni",
     instructions=(
-        "Tools for macOS Messages (iMessage). Reading requires Full Disk Access; "
-        "sending requires Automation permission for Messages. Privacy rules: by "
+        "Tools for macOS Messages (iMessage) and Apple Reminders. Reading Messages "
+        "requires Full Disk Access; sending requires Automation permission for Messages. "
+        "Reminders tools require Automation permission for Reminders. Privacy rules: by "
         "default reply only to the user (1:1). Only read a group's context with "
         "messages_context when the user explicitly asks. messages_send_chat posts "
         "to EVERYONE in a chat — always confirm the exact text with the user first."
@@ -76,6 +78,31 @@ def messages_send_chat(chat: str, text: str) -> str:
     with the user before calling."""
     M.send_chat(chat, text)
     return f"sent to chat {chat}"
+
+
+@mcp.tool()
+def reminders_list(list_name: str = R.DEFAULT_LIST) -> list[dict]:
+    """Return all open (incomplete) reminders in the given Reminders list.
+    Defaults to the \"To-Dos\" list."""
+    return [r.as_dict() for r in R.list_reminders(list_name)]
+
+
+@mcp.tool()
+def reminders_add(
+    name: str,
+    list_name: str = R.DEFAULT_LIST,
+    priority: int = R.PRIORITY_NONE,
+) -> dict:
+    """Add a new reminder to the given Reminders list.
+    Priority: 0=none, 1=high, 5=medium, 9=low. Defaults to the \"To-Dos\" list."""
+    return R.add_reminder(name, list_name=list_name, priority=priority).as_dict()
+
+
+@mcp.tool()
+def reminders_complete(name: str, list_name: str = R.DEFAULT_LIST) -> dict:
+    """Mark the first reminder with the given exact name as completed.
+    Defaults to the \"To-Dos\" list."""
+    return R.complete_reminder(name, list_name=list_name).as_dict()
 
 
 def main() -> None:

@@ -9,6 +9,9 @@ cleanly:
   roni messages thread <contact> [N]        Show a conversation with a contact.
   roni messages search <term> [N]           Search message text.
   roni messages context <chat> [N]          Recent messages in a chat/group.
+  roni reminders list [--list L]            List open reminders.
+  roni reminders add <text> [--list L] [--priority high|medium|low|none]
+  roni reminders complete <name> [--list L] Mark a reminder completed.
   roni listen [opts]                         The iMessage bridge / control loop.
   roni serve [opts]                          Keep listening; sub-agent per command.
   roni stop                                  Stop the running listener/dispatcher.
@@ -16,7 +19,7 @@ cleanly:
   roni setup [--write] [--probe]             Check install & print client config.
   roni perms <list|allow|remove|show>        Whitelist + tiered permissions.
 
-  (future: roni reminders ..., roni notes ..., roni calendar ...)
+  (future: roni notes ..., roni calendar ...)
 
 Reading needs Full Disk Access; sending needs Automation permission for Messages.
 """
@@ -30,6 +33,7 @@ import signal
 import sys
 
 from . import messages as M
+from . import reminders as R
 from . import watch as W
 from . import setup_doctor
 from . import acl
@@ -93,6 +97,38 @@ def cmd_msg_send(args) -> int:
 def cmd_msg_send_chat(args) -> int:
     M.send_chat(args.chat, args.text)
     print(f"sent to chat {args.chat}: {args.text}")
+    return 0
+
+
+# --- reminders app actions -------------------------------------------------- #
+_PRIORITY_MAP = {
+    "none": R.PRIORITY_NONE,
+    "high": R.PRIORITY_HIGH,
+    "medium": R.PRIORITY_MEDIUM,
+    "low": R.PRIORITY_LOW,
+}
+
+
+def cmd_reminders_list(args) -> int:
+    items = R.list_reminders(args.list)
+    if not items:
+        print("(no open reminders)")
+        return 0
+    for item in items:
+        print(f"• {item.name}")
+    return 0
+
+
+def cmd_reminders_add(args) -> int:
+    priority = _PRIORITY_MAP[args.priority]
+    reminder = R.add_reminder(args.text, list_name=args.list, priority=priority)
+    print(f"added: {reminder.name}")
+    return 0
+
+
+def cmd_reminders_complete(args) -> int:
+    reminder = R.complete_reminder(args.name, list_name=args.list)
+    print(f"completed: {reminder.name}")
     return 0
 
 
@@ -375,6 +411,30 @@ def _add_messages(sub) -> None:
     s.set_defaults(func=cmd_msg_context)
 
 
+def _add_reminders(sub) -> None:
+    rp = sub.add_parser("reminders", help="Apple Reminders")
+    rsub = rp.add_subparsers(dest="action", required=True)
+
+    s = rsub.add_parser("list", help="List open reminders")
+    s.add_argument("--list", dest="list", default=R.DEFAULT_LIST,
+                   help=f"Reminders list name (default: {R.DEFAULT_LIST})")
+    s.set_defaults(func=cmd_reminders_list)
+
+    s = rsub.add_parser("add", help="Add a new reminder")
+    s.add_argument("text", help="Reminder text")
+    s.add_argument("--list", dest="list", default=R.DEFAULT_LIST,
+                   help=f"Reminders list name (default: {R.DEFAULT_LIST})")
+    s.add_argument("--priority", choices=["none", "high", "medium", "low"],
+                   default="none", help="Priority (default: none)")
+    s.set_defaults(func=cmd_reminders_add)
+
+    s = rsub.add_parser("complete", help="Mark a reminder as completed")
+    s.add_argument("name", help="Exact reminder name to complete")
+    s.add_argument("--list", dest="list", default=R.DEFAULT_LIST,
+                   help=f"Reminders list name (default: {R.DEFAULT_LIST})")
+    s.set_defaults(func=cmd_reminders_complete)
+
+
 def _add_listen(sub) -> None:
     s = sub.add_parser("listen", help="Run the iMessage bridge / control loop")
     s.add_argument("--self", dest="self_handle", required=True,
@@ -460,6 +520,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="roni", description="Macaroni — your Mac, at your command.")
     sub = p.add_subparsers(dest="app", required=True)
     _add_messages(sub)
+    _add_reminders(sub)
     _add_listen(sub)
     _add_serve(sub)
     _add_stop(sub)
