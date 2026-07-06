@@ -53,7 +53,7 @@ Permissions: `docs/permissions.md`. Install: `docs/install.md`.
 ## Dev workflow (do not commit to `main`)
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+scripts/setup.sh                     # Python >=3.10; builds .venv, installs -e ".[dev]"
 .venv/bin/pytest -q
 git checkout -b feat/<name>          # or fix/…, docs/…, chore/…
 # … change + test …
