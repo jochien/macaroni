@@ -18,9 +18,12 @@ and in GitHub Issues. To get up to speed:
 
 ## What Macaroni is
 
-A local-first bridge that pipes macOS apps to AI agents over **iMessage** and **MCP**.
-CLI is `roni`. Philosophy: **one core, many surfaces**; **suite-consistent**
-(`roni <app> <action>` + `<app>_<action>` MCP tools); **private & safe by default**.
+A local-first **bridge from your Mac's apps to any AI agent**: a suite of macOS app
+tools an agent can use. Three surfaces over one core — an **MCP server** (the front
+door), a `roni` CLI, and an **iMessage control loop** (whose marquee deployment is a
+dedicated always-on agent Mac). Philosophy: **one core, many surfaces**;
+**suite-consistent** (`roni <app> <action>` + `<app>_<action>` MCP tools);
+**private & safe by default**.
 
 ## Map of the code (`src/macaroni/`)
 

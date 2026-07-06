@@ -2,16 +2,19 @@
 
 ### Your Mac, at your command.
 
-**Macaroni** is a friendly bridge between you and your Mac. Text a quick note,
-either to your AI agent or to yourself with the agent listening, and your Mac acts
-on it. Ask your AI assistant to check your messages, and soon to add a reminder, jot
-a note, or check your calendar. One bowl, many noodles: a growing **suite of
-macOS app tools** that any AI agent can use.
+**Macaroni** is a bridge between your Mac's apps and any AI agent: a growing
+**suite of macOS app tools** that an agent can use to act on your behalf. One bowl,
+many noodles. Everything runs **locally** on your Mac.
 
-Today it serves the first noodle: **Messages (iMessage)**, exposed three ways that
-share one core: a local [MCP](https://modelcontextprotocol.io) server, a `roni`
-CLI, and an **iMessage control loop** that lets you drive an agent from your phone
-over iMessage.
+One core, three surfaces. The front door is a local
+[MCP](https://modelcontextprotocol.io) server — point Claude, ChatGPT, or VS Code at
+it and your agent gains hands on your Mac. There's also a `roni` CLI and an
+**iMessage control loop**, and that last surface unlocks the marquee setup: a small,
+always-on Mac you text like a contact, with an AI on the other end acting on your Mac
+from your phone.
+
+Today it serves the first noodle: **Messages (iMessage)**. Reminders, Notes, and
+Calendar are next.
 
 > macOS only. Everything runs **locally** on your Mac, with no server to host and nothing
 > exposed to the network.
@@ -52,12 +55,16 @@ your orders.
 
 ## Deployment models
 
+The **iMessage control loop** is the one surface you deploy rather than just call, so
+it has two shapes. Both are ways to run the same bridge — the MCP server and CLI need
+no deployment.
+
 | Model | How you talk to it | Replies | Setup |
 |---|---|---|---|
 | **Dedicated agent Mac** (`--direct`) | text the agent's **contact** (its own Apple ID, e.g. `stormclaw`) | genuinely incoming (left) | a Mac + Apple ID for the agent |
 | **Single Mac** (`--mention`) | text **yourself** `@roni …` | self-messages | none |
 
-The dedicated model is the intended setup: a small always-on Mac that bridges your
+The dedicated model is the marquee setup: a small always-on Mac that bridges your
 hardware + apps to an AI, reachable from your phone. The single-Mac/`@roni` model is a
 zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
 
