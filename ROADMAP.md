@@ -1,8 +1,10 @@
 # Macaroni Roadmap 🍝
 
 Our running list of what to build. The platform is the **bowl**; each app is a
-**noodle**. The first noodle (Messages) plus the bridge (the iMessage control
-loop) shipped first. This doc is mostly for us — to remember the plan.
+**noodle**. Macaroni is the bridge from your Mac's apps to an agent; the MCP server is
+the front door, with a CLI and an iMessage control loop alongside it. The first noodle
+(Messages) plus all three surfaces shipped first. This doc is mostly for us — to
+remember the plan.
 
 Status: ✅ done · 🔜 next · 🧪 exploring · 💭 idea
 
