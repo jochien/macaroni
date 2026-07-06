@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`scripts/setup.sh`** dev bootstrap — auto-selects a Python >= 3.10 interpreter
+  (falling back with clear install hints), creates `.venv`, upgrades pip, and
+  installs `-e ".[dev]"`. Fixes the confusing failure on machines where the
+  default `python3` is 3.9 (e.g. macOS). `README.md`, `CONTRIBUTING.md`, and
+  `AGENTS.md` now point at it.
+
 ## [0.3.0] - 2026-06-28
 
 The "real brain + dedicated identity" release.

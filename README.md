@@ -83,7 +83,13 @@ your Mac.
 ```bash
 git clone https://github.com/jochien/macaroni
 cd macaroni
-python3 -m pip install -e ".[mcp]"     # add ,dev for tests
+scripts/setup.sh                       # Python >=3.10; builds .venv, installs dev+mcp
+```
+
+Prefer to install into your own environment? macaroni needs **Python >= 3.10**:
+
+```bash
+python3 -m pip install -e ".[mcp]"     # add ,dev for tests (use a 3.10+ python)
 ```
 
 ### Grant macOS permissions (one time)

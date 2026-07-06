@@ -11,9 +11,11 @@ We don't commit features straight to `main`. The cycle:
    ```
 2. **Build + test** locally:
    ```bash
-   python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+   scripts/setup.sh          # Python >=3.10; builds .venv, installs -e ".[dev]"
    .venv/bin/pytest -q
    ```
+   (`setup.sh` picks a suitable Python for you; on machines whose default
+   `python3` is older than 3.10 it falls back with install hints.)
 3. **Commit** with a clear message (Conventional Commits):
    `feat(serve): …`, `fix(listen): …`, `docs: …`, `chore: …`.
 4. **Push + open a PR**:
