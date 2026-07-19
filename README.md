@@ -26,30 +26,16 @@ Calendar are next.
 
 ## Why "Macaroni"? 🍝
 
-Because the name is the product.
+The name is a map of the product: the platform is the **bowl**, each Mac app is a
+**noodle**, the elbow's bend is the **bridge** to your Mac, and **Roni**, a little
+elbow‑macaroni at the helm, is the one taking your orders.
 
-- **Mac** is in the name twice over: it's your *Mac*, and in Gaelic *Mac‑* means
-  **"son of."**
-- **‑aroni → Roni.** In Hebrew, **Roni** (רוֹנִי) means **"my joy / my song,"** and
-  as a verb it's the imperative **"rejoice!"**, fittingly *a command.* So
-  **Mac‑a‑Roni** reads as **"son of joy,"** a tool that takes your orders and
-  brings a little delight.
-- The dish itself traces back through Italian *maccheroni* to the Greek **makaria**,
-  rooted in **makar‑, "blessed / happy."** Macaroni has meant *the happy dish* for
-  a very long time.
-
-And the noodle is a shockingly good metaphor for what we're building:
-
-| 🍝 The noodle | 🛠️ The product |
-|---|---|
-| Many small pieces, one warm bowl | A **suite** of Mac tools working together |
-| The elbow's **bend** is a connector | The **bridge** between you and your Mac (over iMessage) |
-| Comfort food | An **approachable**, friendly agent, not a control panel |
-| "Use your noodle" | The **agent's brain** doing the thinking for you |
-
-So: the platform is the **bowl**, each app is a **noodle**, the iMessage link is the
-**bridge**, and **Roni**, a little elbow‑macaroni at the helm, is the one taking
-your orders.
+Where the name comes from:
+- **Mac** is your *Mac*, and in Gaelic *Mac‑* means **"son of."**
+- **‑aroni → Roni**: in Hebrew (רוֹנִי), **"my joy / my song,"** and as a verb the
+  imperative **"rejoice!"**, fittingly a command.
+- The dish traces through Italian *maccheroni* to Greek **makar‑** (**"blessed /
+  happy"**): a happy little tool that takes your orders.
 
 ---
 
