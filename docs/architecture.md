@@ -1,7 +1,7 @@
 # Macaroni Architecture
 
 Macaroni is **one core with many surfaces**: a single Python library wraps each
-macOS app, and three front-ends expose it — an MCP server, a CLI, and the iMessage
+macOS app, and three front-ends expose it: an MCP server, a CLI, and the iMessage
 control loop. This doc explains how those fit together today and where the
 **dispatcher + sub-agents** design takes the control loop next.
 
@@ -31,9 +31,9 @@ graph LR
 ```
 
 **Principles**
-1. **Local-first & private** — runs on the user's Mac; least-privilege reads.
-2. **One core, three surfaces** — MCP / CLI / loop all call the same module.
-3. **Suite-consistent** — every app is `roni <app> <action>` and `<app>_<action>` MCP tools.
+1. **Local-first & private:** runs on the user's Mac; least-privilege reads.
+2. **One core, three surfaces:** MCP / CLI / loop all call the same module.
+3. **Suite-consistent:** every app is `roni <app> <action>` and `<app>_<action>` MCP tools.
 4. **Confirm before it affects other people.**
 
 ## How the files connect (module map)
@@ -85,16 +85,16 @@ graph TD
 
 | Module | Role |
 |---|---|
-| `messages.py` | **Core** — read `chat.db` + send via AppleScript; `Message` dataclass |
-| `cli.py` | The `roni` CLI — wires everything together (the hub) |
-| `mcp_server.py` | MCP server (`roni-mcp`) — `messages_*` tools |
-| `watch.py` | Listen loop — reads commands, dedup, modes (mention / direct / session) |
-| `dispatcher.py` | `roni serve` — sub-agent per command (`Echo/Subprocess/CopilotAgent`) |
+| `messages.py` | **Core**: read `chat.db` + send via AppleScript; `Message` dataclass |
+| `cli.py` | The `roni` CLI: wires everything together (the hub) |
+| `mcp_server.py` | MCP server (`roni-mcp`): `messages_*` tools |
+| `watch.py` | Listen loop: reads commands, dedup, modes (mention / direct / session) |
+| `dispatcher.py` | `roni serve`: sub-agent per command (`Echo/Subprocess/CopilotAgent`) |
 | `acl.py` | Permissions (owner/trusted/limited/blocked) |
 | `lock.py` | Single-instance lock (`roni stop`) |
 | `skills.py` | Materializes the sub-agent's runtime `AGENTS.md` |
 | `daemon.py` | launchd LaunchAgent (`roni daemon …`) |
-| `setup_doctor.py` | `roni setup` — install/permissions doctor |
+| `setup_doctor.py` | `roni setup`: install/permissions doctor |
 
 ## Two `AGENTS.md` files (build-time vs runtime)
 
@@ -115,10 +115,10 @@ graph LR
 ## Deployment models (who the agent is)
 
 The same loop runs two ways (see [deployment.md](deployment.md)):
-- **Dedicated identity (`--direct`)** — the agent runs on its *own* Mac/Apple ID
+- **Dedicated identity (`--direct`):** the agent runs on its *own* Mac/Apple ID
   (e.g. `stormclaw`); you text its contact, replies are genuinely incoming. Every
   owner message is a command (no token).
-- **Single Mac (`--mention`)** — runs on your Mac; you text *yourself* `@roni …`.
+- **Single Mac (`--mention`):** runs on your Mac; you text *yourself* `@roni …`.
 
 ```mermaid
 graph LR
@@ -204,11 +204,11 @@ graph TD
 | **Core library** | Read/send for each macOS app | any agent/orchestration logic |
 
 ### Why this is better
-- **No re-arming** — the dispatcher loops forever; sub-agents come and go.
-- **Parallelism** — multiple commands run concurrently in isolated workers.
-- **Per-task model choice** — `@roni /model gpt-5 …` routes to a chosen model.
-- **Crash isolation** — a failing task can't take down the bridge.
-- **Sessions** — follow-ups route to the same sub-agent context; `@roni /new` resets.
+- **No re-arming:** the dispatcher loops forever; sub-agents come and go.
+- **Parallelism:** multiple commands run concurrently in isolated workers.
+- **Per-task model choice:** `@roni /model gpt-5 …` routes to a chosen model.
+- **Crash isolation:** a failing task can't take down the bridge.
+- **Sessions:** follow-ups route to the same sub-agent context; `@roni /new` resets.
 
 ### Command flow
 
@@ -240,16 +240,16 @@ sub-agent uses:
 - an audit log of every send under `~/.macaroni/`.
 
 ## Migration path
-1. **Today** — agent-attached `listen --once` (works now).
-2. **Phase 1** ✅ — `roni serve`: for each command, a sub-agent process handles it and
-   replies. Pluggable `AgentRunner` (`--agent-cmd` for your LLM, else echo).
-3. **Phase 2** — sessions (`@roni /new`, per-chat context), concurrency, audit log.
-4. **Phase 3** ✅ — ship as a **launchd** daemon so it runs without an open session.
+1. **Today:** agent-attached `listen --once` (works now).
+2. **Phase 1** ✅: `roni serve` runs a sub-agent process per command that handles it
+   and replies. Pluggable `AgentRunner` (`--agent-cmd` for your LLM, else echo).
+3. **Phase 2:** sessions (`@roni /new`, per-chat context), concurrency, audit log.
+4. **Phase 3** ✅: ship as a **launchd** daemon so it runs without an open session.
 
 ### Single owner via launchd + lock
 
 Two problems are solved together: a **single-instance lock** guarantees one listener
-process, and a **launchd LaunchAgent** makes that one process owned by the OS — so no
+process, and a **launchd LaunchAgent** makes that one process owned by the OS, so no
 agent session needs to start its own.
 
 ```mermaid
@@ -272,8 +272,8 @@ roni daemon uninstall                                         # remove it
 > Note: a launchd-spawned process needs **Full Disk Access** granted to the Python
 > interpreter that runs `roni` (not just your terminal) to read `chat.db`.
 >
-> ⚠️ **Security:** granting FDA to a general Homebrew Python is broad — every script
-> that interpreter runs then has full disk access — and fragile (the path embeds the
+> ⚠️ **Security:** granting FDA to a general Homebrew Python is broad (every script
+> that interpreter runs then has full disk access) and fragile (the path embeds the
 > version, so upgrades break it). A future **code-signed launcher / app bundle** that
 > holds FDA narrowly is the proper fix (see [ROADMAP.md](../ROADMAP.md)).
 

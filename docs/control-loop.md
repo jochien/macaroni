@@ -6,7 +6,7 @@ command, and replies privately.
 
 > This page covers the **single-Mac (`--mention`)** flow. On a dedicated agent Mac
 > you text the agent's own contact and pass `--direct` (no token; every owner
-> message is a command) — see [deployment.md](deployment.md).
+> message is a command). See [deployment.md](deployment.md).
 
 ## Quick start
 
@@ -40,7 +40,7 @@ agent drive the loop **one turn at a time**.
 2. On `command`:
    - Do the work.
    - Reply with `roni messages send <handle> "\U0001F916 <result>"`.
-     (The 🤖 prefix is the **bot tag** — the watcher skips any message containing
+     (The 🤖 prefix is the **bot tag**: the watcher skips any message containing
      it, so the agent never reacts to its own replies.)
 3. Re-run the listen command (without `--reset`) and repeat.
 4. Text `turn off imessage listening` (or omit `--mention` and use that phrase) to
@@ -49,7 +49,7 @@ agent drive the loop **one turn at a time**.
 ## Group chats
 
 With `--mention`, an `@me` written **in a group chat** is picked up too. Only *your*
-mention line is read — never other people's messages or the surrounding
+mention line is read, never other people's messages or the surrounding
 conversation. The event includes the group's `chat_id` and `group: true`.
 
 - To read group context (everyone's recent messages), the agent calls
@@ -70,7 +70,7 @@ conversation. The event includes the group's `chat_id` and `group: true`.
 
 `roni listen` emits events for an external agent to handle (and re-arm). `roni serve`
 instead **keeps listening** and runs a **sub-agent per command**, replying
-automatically — until you text `turn off imessage listening` or `@roni stop`.
+automatically, until you text `turn off imessage listening` or `@roni stop`.
 
 ```bash
 # built-in echo agent (runnable demo)
@@ -89,7 +89,7 @@ whitelisted person → only them). See [architecture.md](architecture.md).
 
 ### Copilot sub-agent (model-selectable)
 
-Use the **GitHub Copilot CLI** as the sub-agent — each `@roni` runs as a fresh
+Use the **GitHub Copilot CLI** as the sub-agent: each `@roni` runs as a fresh
 headless Copilot session, with a model you choose:
 
 ```bash

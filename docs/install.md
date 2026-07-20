@@ -1,7 +1,7 @@
 # Setting up Macaroni in your AI client
 
 Macaroni's MCP server runs **locally** over stdio. Your AI client launches it as a
-subprocess — there is no server to host and nothing is exposed to the network.
+subprocess: there is no server to host and nothing is exposed to the network.
 
 Three steps: **install**, **grant macOS permissions**, **register the server** with
 your client (Claude, OpenAI/ChatGPT, or VS Code + Copilot).
@@ -16,6 +16,18 @@ your client (Claude, OpenAI/ChatGPT, or VS Code + Copilot).
 
 ## 1. Install
 
+**Option A (recommended): the bootstrap script.** It picks a Python >= 3.10, builds
+`.venv`, upgrades pip, and installs the package:
+
+```bash
+git clone https://github.com/jochien/macaroni
+cd macaroni
+scripts/setup.sh
+```
+
+**Option B: manual venv.** macaroni needs **Python >= 3.10** (macOS ships an older
+`python3`, so use an explicit 3.10+ interpreter):
+
 ```bash
 git clone https://github.com/jochien/macaroni
 cd macaroni
@@ -23,8 +35,8 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[mcp]"
 ```
 
-> macOS ships an "externally managed" Python, so a virtualenv (`.venv`) is the
-> reliable path. You can also use `pipx install macaroni` once it's published.
+> A virtualenv (`.venv`) is the reliable path on macOS's "externally managed" Python.
+> You can also use `pipx install macaroni` once it's published.
 
 ### Find the absolute command path (important)
 
@@ -46,10 +58,10 @@ with `pipx`/globally and `which roni-mcp` prints a path, you can use the bare
 
 1. **Full Disk Access** (to read `chat.db`): System Settings → Privacy & Security →
    Full Disk Access → add the app that **launches the server**. That's the AI client
-   itself (Claude, ChatGPT, VS Code) — or your terminal if you run `roni` by hand.
+   itself (Claude, ChatGPT, VS Code), or your terminal if you run `roni` by hand.
    **Quit and reopen that app** afterward; the grant only applies to newly launched
    processes.
-2. **Automation → Messages** (to send): the first send triggers a prompt — click
+2. **Automation → Messages** (to send): the first send triggers a prompt; click
    **OK**. Review later under Privacy & Security → Automation.
 
 Quick check from the terminal (after granting Full Disk Access to your terminal):
@@ -111,7 +123,7 @@ Restart Claude Desktop. Open a chat → the `messages_*` tools appear in the too
   ```
 
 > If your ChatGPT build only offers **remote** connectors (HTTPS URL), that path is
-> not appropriate here — Macaroni must run locally to reach your Messages. Use the
+> not appropriate here: Macaroni must run locally to reach your Messages. Use the
 > desktop local-MCP option or the Agents SDK above.
 
 ### VS Code (GitHub Copilot)

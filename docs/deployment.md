@@ -4,7 +4,7 @@ Macaroni supports two ways to run, depending on whether the agent has its **own*
 identity. Both use the same code; they differ in *whose* Apple ID Messages is
 signed into and which flag you pass.
 
-## 1. Dedicated agent Mac (recommended) — `--direct`
+## 1. Dedicated agent Mac (recommended): `--direct`
 
 The agent runs on **its own Mac with its own Apple ID** (e.g. a machine named
 `stormclaw`). You text the **agent's contact** from your phone like any other
@@ -37,11 +37,12 @@ hardware + apps to an AI**, reachable over iMessage.
    (and Reminders/Calendar/Notes if you want those skills). Run `roni setup`.
 
    > ⚠️ FDA must be granted to the **Python interpreter** that runs `roni` (not just
-   > the terminal), and this is the known-fragile step — see the FDA note in
+   > the terminal), and this is the known-fragile step. See the FDA note in
    > [architecture.md](architecture.md). If `roni setup` reports `chat.db` unreadable,
    > check this first.
 
-3. Make yourself the commander and start the dispatcher in **direct** mode:
+3. Make yourself the commander (see [permissions.md](permissions.md) for tiers) and
+   start the dispatcher in **direct** mode:
 
    ```bash
    roni perms set-owner "<your-handle>"            # you are the owner/commander
@@ -52,7 +53,7 @@ hardware + apps to an AI**, reachable over iMessage.
      --agent copilot --model auto --with-tools
    ```
 
-   > `--self` is the handle of the **thread to watch** — i.e. *your* handle (the
+   > `--self` is the handle of the **thread to watch**, i.e. *your* handle (the
    > other party in the agent's 1:1 with you). `--direct` means every message you
    > send in that thread is a command (no token). The agent replies to you from its
    > own account, so the messages arrive as incoming.
@@ -61,7 +62,7 @@ hardware + apps to an AI**, reachable over iMessage.
 
 To stop: text `turn off imessage listening`, or run `roni stop` on the agent Mac.
 
-## 2. Single Mac (zero-setup fallback) — `--mention`
+## 2. Single Mac (zero-setup fallback): `--mention`
 
 No second machine or Apple ID. Macaroni runs on **your** Mac and you drive it by
 **texting yourself** with a mention token:
@@ -73,7 +74,7 @@ roni serve --self "<your-handle>" --mention "@roni" \
 
 Only your `@roni` lines are treated as commands; everything else you text yourself
 stays private. Trade-off: replies are *self-messages*, so on your phone they can
-render inconsistently (sometimes right/blue) — purely cosmetic.
+render inconsistently (sometimes right/blue), purely cosmetic.
 
 ## Which should I use?
 

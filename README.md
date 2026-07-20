@@ -7,7 +7,7 @@
 many noodles. Everything runs **locally** on your Mac.
 
 One core, three surfaces. The front door is a local
-[MCP](https://modelcontextprotocol.io) server — point Claude, ChatGPT, or VS Code at
+[MCP](https://modelcontextprotocol.io) server: point Claude, ChatGPT, or VS Code at
 it and your agent gains hands on your Mac. There's also a `roni` CLI and an
 **iMessage control loop**, and that last surface unlocks the marquee setup: a small,
 always-on Mac you text like a contact, with an AI on the other end acting on your Mac
@@ -38,38 +38,6 @@ Where the name comes from:
   happy"**): a happy little tool that takes your orders.
 
 ---
-
-## Deployment models
-
-The **iMessage control loop** is the one surface you deploy rather than just call, so
-it has two shapes. Both are ways to run the same bridge — the MCP server and CLI need
-no deployment.
-
-| Model | How you talk to it | Replies | Setup |
-|---|---|---|---|
-| **Dedicated agent Mac** (`--direct`) | text the agent's **contact** (its own Apple ID, e.g. `stormclaw`) | genuinely incoming (left) | a Mac + Apple ID for the agent |
-| **Single Mac** (`--mention`) | text **yourself** `@roni …` | self-messages | none |
-
-The dedicated model is the marquee setup: a small always-on Mac that bridges your
-hardware + apps to an AI, reachable from your phone. The single-Mac/`@roni` model is a
-zero-setup way to try it. Full guide: [docs/deployment.md](docs/deployment.md).
-
----
-
-## Why it's local-only
-
-Macaroni needs **Full Disk Access** to read `~/Library/Messages/chat.db` and
-**Automation permission** for the Messages app to send. Because of that it must run
-on your machine anyway, so the MCP server uses **stdio transport**: your AI client
-(Claude Desktop, ChatGPT, VS Code) launches the server as a subprocess when it
-starts and talks to it over stdin/stdout. No hosting, no open ports, nothing leaves
-your Mac.
-
-| | Local stdio MCP (used here) | Remote HTTP MCP |
-|---|---|---|
-| Hosting | None; client spawns it | You run a server somewhere |
-| Network exposure | None | Exposed over HTTP |
-| Where your data goes | Stays on your Mac | Sent to/through a server |
 
 ## Install
 
@@ -111,11 +79,22 @@ roni messages send "you@icloud.com" "hello from the CLI"
 
 ## Use it as an MCP server
 
+Because Macaroni needs Full Disk Access (to read `chat.db`) and Automation permission
+(to send), it has to run on your Mac anyway. So the MCP server uses **stdio
+transport**: your AI client (Claude Desktop, ChatGPT, VS Code) launches `roni-mcp` as
+a subprocess and talks to it over stdin/stdout. No hosting, no open ports, nothing
+leaves your Mac.
+
 Run directly to test:
 
 ```bash
 roni-mcp        # stdio server; Ctrl-C to stop
 ```
+
+> **Path caveat:** AI clients do **not** inherit your shell `PATH` or your virtualenv,
+> so in a client config the bare `roni-mcp` below only works if it is globally on
+> `PATH`. Otherwise use the absolute path (`echo "$PWD/.venv/bin/roni-mcp"`). The
+> [install guide](docs/install.md) covers this.
 
 ### Claude Desktop
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
@@ -152,36 +131,60 @@ including the absolute-path gotcha, is in [docs/install.md](docs/install.md).**
 
 ## The bridge: an iMessage control loop
 
-Drive an agent remotely over iMessage. Two modes, matching the deployment models above:
+Text an AI from your phone and have it act on your Mac. `roni serve` keeps listening,
+runs a sub-agent per command, and replies automatically. There are two ways to run
+it, depending on whether the agent has its own identity (full guide:
+[docs/deployment.md](docs/deployment.md)):
 
-- **`--direct`** (dedicated agent Mac): text the agent's own contact. Every incoming
-  message from the owner is treated as a command; `--self` is the **owner's** handle.
-- **`--mention`** (single Mac): text **yourself** with a mention token. Only messages
-  you write that contain the token are commands; everything else you text yourself
-  stays private.
+### Marquee setup: a dedicated agent Mac (`--direct`)
+
+A small always-on Mac with its own Apple ID (e.g. `stormclaw`) that you text like a
+contact; its replies arrive as normal incoming messages.
 
 ```bash
-# Single Mac, text yourself @roni:
-roni listen --once --reset --json \
-  --self "you@icloud.com" --mention "@roni"
-
-# Dedicated agent Mac, text the agent's contact (--self is the owner):
-roni listen --once --reset --json \
-  --self "owner@icloud.com" --direct
+roni perms set-owner "you@icloud.com"            # you are the commander (do this first)
+roni serve --self "you@icloud.com" --direct \
+  --agent copilot --model auto --with-tools      # each command runs a Copilot sub-agent
 ```
 
-Emits one JSON event and exits (re-run to continue; state is persisted so an agent
-can drive the loop one turn at a time):
+Then, from your phone, text the agent's contact: `what's on my calendar today?`
 
-```json
-{"event": "command", "text": "what's on my calendar", "source": "self", "group": false}
+### Zero-setup: a single Mac (`--mention`)
+
+No second machine. Macaroni runs on your Mac and you drive it by texting **yourself**
+an `@roni` line; everything else you text yourself stays private.
+
+```bash
+roni serve --self "you@icloud.com" --mention "@roni" \
+  --agent copilot --model auto --with-tools
 ```
+
+| Model | How you talk to it | Replies | Setup |
+|---|---|---|---|
+| **Dedicated agent Mac** (`--direct`) | text the agent's **contact** (its own Apple ID, e.g. `stormclaw`) | genuinely incoming (left) | a Mac + Apple ID for the agent |
+| **Single Mac** (`--mention`) | text **yourself** `@roni …` | self-messages | none |
 
 - `@roni` works in **group chats** too; only *your* mention line is read, never other
   people's messages or surrounding context.
-- Each event carries `source`, `chat_id`, and `group` so an agent knows where it came
-  from and can reply privately (default) or, on explicit request, to the whole group.
+- Pick the model per message: `@roni /model gpt-5 what's due today?`. Stop the loop
+  with `turn off imessage listening` or `@roni stop`.
 
+### Drive the loop yourself
+
+Prefer to wire your own agent? `roni listen` emits one JSON event per command and
+exits, so a turn-based agent can act, reply, and re-arm (state is persisted so it
+resumes where it left off):
+
+```bash
+roni listen --once --reset --json --self "you@icloud.com" --mention "@roni"
+```
+
+```json
+{"event": "command", "text": "what's on my calendar", "source": "self", "chat_id": null, "group": false}
+```
+
+Each event carries `source`, `chat_id`, and `group` so an agent knows where it came
+from and can reply privately (default) or, on explicit request, to the whole group.
 See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern.
 
 ## Privacy & safety model
@@ -191,6 +194,17 @@ See [docs/control-loop.md](docs/control-loop.md) for the full agent loop pattern
 - Group context is read **only on explicit request** (`messages_context`).
 - Posting to a group (`messages_send_chat`) messages other people, so agents must
   **confirm the exact text with you first**.
+
+By default only you can command the agent; everyone else is blocked. Whitelist
+specific people with a capability tier (`owner` / `trusted` / `limited` / `blocked`):
+
+```bash
+roni perms set-owner "you@icloud.com"          # full access (do this first)
+roni perms allow "+14255550123" trusted        # whitelist a person + tier
+roni perms list                                 # show roles + whitelist
+```
+
+Full model in [docs/permissions.md](docs/permissions.md).
 
 ## Roadmap: more noodles
 The platform is the **bowl**; each app is a **noodle**. Next up: **Reminders**, then
